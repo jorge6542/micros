@@ -123,9 +123,11 @@ h1 span{color:var(--band)}
 .share:active{transform:scale(.92)}
 .share:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 
-.mine{display:flex;flex-direction:column;gap:4px;margin-top:4px}
-.mhead{display:flex;align-items:center;gap:12px}
-.mhead::after{content:"";flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--curb),transparent)}
+.mine{display:flex;flex-direction:column;align-items:center;gap:4px;margin-top:4px;text-align:center}
+.mhead{display:flex;align-items:center;gap:12px;width:100%}
+.mhead::before,.mhead::after{content:"";flex:1;height:2px;border-radius:2px}
+.mhead::before{background:linear-gradient(270deg,var(--curb),transparent)}
+.mhead::after{background:linear-gradient(90deg,var(--curb),transparent)}
 .mine h2{margin:0;display:flex;align-items:center;gap:8px;font:900 20px var(--f-display);color:var(--ink);letter-spacing:-.01em}
 .mcount{font:800 13px var(--f-code);min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:var(--band);color:var(--band-ink);display:inline-grid;place-items:center;line-height:1;padding-top:2px}
 .mine .sub{font-size:13.5px}

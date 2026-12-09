@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Y La Micro?">
@@ -36,6 +36,8 @@
   --route:#F5B700; --route-ink:#1C1500; --pole:#4C5D6B; --curb:#24333F; --toast:#F1F5F8; --toast-ink:#13202B; color-scheme:dark}
 
 html,body{min-height:100%}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+#map{touch-action:none}
 body{background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 100%);color:var(--ink);font-family:var(--f-display);
   padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
 .wrap{max-width:860px;margin:0 auto;display:flex;flex-direction:column;gap:22px}
@@ -303,7 +305,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .field input,.field textarea{font:600 17px var(--f-display);color:var(--plate-ink);background:var(--sky);border:1.5px solid var(--curb);border-radius:10px;padding:11px 12px 9px;width:100%;box-sizing:border-box}
-.field textarea{font:600 14px var(--f-code);min-height:90px;resize:vertical}
+.field textarea{font:600 16px var(--f-code);min-height:90px;resize:vertical}
 .field input.code-in{font-family:var(--f-code);text-transform:uppercase;letter-spacing:.06em}
 .field input:focus,.field textarea:focus{outline:none;border-color:var(--band)}
 .hint{font-size:13px;color:var(--muted);line-height:1.4}
@@ -1171,6 +1173,10 @@ function show(html){
   clearTimeout(tt); tt = setTimeout(()=>toast.classList.remove("show"), 2600);
 }
 render();
+
+/* sin zoom en la app (solo en el mapa) */
+["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t, e=>{ if(!(e.target.closest&&e.target.closest("#map"))) e.preventDefault(); }, {passive:false}));
+document.addEventListener("touchmove", e=>{ if(e.touches.length>1 && !(e.target.closest&&e.target.closest("#map"))) e.preventDefault(); }, {passive:false});
 </script>
 
 </body>

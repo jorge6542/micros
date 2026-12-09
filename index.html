@@ -105,66 +105,294 @@ h1 span{color:var(--band)}
 .busmark .t1{left:5px}.busmark .t2{right:5px}
 @keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5px)}}
 
+
+/* encabezado con botón + */
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{min-width:0}
+.add{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--band);color:var(--band-ink);font:900 30px/1 var(--f-display);
+  display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px -6px rgba(226,56,47,.7);transition:transform .2s ease}
+.add:active{transform:scale(.92)}
+.add:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.add span{margin-top:3px}
+
+/* botón editar en el letrero */
+.edit{border:0;background:rgba(255,255,255,.22);color:var(--band-ink);width:26px;height:20px;border-radius:6px;display:grid;place-items:center;cursor:pointer;padding:0}
+.edit svg{width:14px;height:14px}
+.edit:focus-visible{outline:2px solid var(--route)}
+
+/* micros sin color definido */
+.rts .chip.auto{color:#fff;border-color:transparent;box-shadow:0 2px 0 rgba(0,0,0,.15)}
+
+/* estado vacío */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px;padding:24px 8px 8px}
+.empty .sign{width:150px}
+.empty h2{margin:0;font-weight:900;font-size:22px;text-wrap:balance}
+.empty p{margin:0;color:var(--muted);font-size:15px;max-width:34ch;line-height:1.45}
+.btn{border:0;border-radius:12px;padding:13px 18px 11px;font:800 15px var(--f-display);cursor:pointer}
+.btn.primary{background:var(--band);color:var(--band-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--curb)}
+.btn.danger{background:transparent;color:var(--band);border:1.5px solid var(--band)}
+.btn:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.linkbtn{border:0;background:none;color:var(--muted);font:700 14px var(--f-display);text-decoration:underline;cursor:pointer;padding:6px}
+
+.foot{display:flex;justify-content:center;padding-top:4px}
+
+/* hoja para agregar/editar */
+.sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--plate);color:var(--plate-ink);border-radius:20px 20px 0 0;
+  box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+.sheet::backdrop{background:rgba(8,15,22,.55)}
+.sheet[open]{animation:up .3s cubic-bezier(.2,1.1,.4,1)}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+.sheet form{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(22px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px))}
+.sheet h3{margin:0;font-weight:900;font-size:20px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:11px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.field input,.field textarea{font:600 17px var(--f-display);color:var(--plate-ink);background:var(--sky);border:1.5px solid var(--curb);border-radius:10px;padding:11px 12px 9px;width:100%;box-sizing:border-box}
+.field textarea{font:600 14px var(--f-code);min-height:90px;resize:vertical}
+.field input.code-in{font-family:var(--f-code);text-transform:uppercase;letter-spacing:.06em}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--band)}
+.hint{font-size:13px;color:var(--muted);line-height:1.4}
+.err{font-size:13px;color:var(--band);font-weight:700}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row .btn{flex:1 1 auto}
+.confirm{display:flex;flex-direction:column;gap:10px;background:var(--sky);border-radius:12px;padding:12px}
+.confirm p{margin:0;font-weight:700}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 
-
 <div class="wrap">
   <header>
-    <div class="brand">
-      <div class="busmark" aria-hidden="true"><div class="body"><div class="win w1"></div><div class="win w2"></div><div class="win w3"></div></div><div class="tire t1"></div><div class="tire t2"></div></div>
-      <h1>Y La <span>Micro?</span></h1>
+    <div class="top">
+      <div class="brand">
+        <div class="busmark" aria-hidden="true"><div class="body"><div class="win w1"></div><div class="win w2"></div><div class="win w3"></div></div><div class="tire t1"></div><div class="tire t2"></div></div>
+        <h1>Y La <span>Micro?</span></h1>
+      </div>
+      <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
     </div>
-    <p class="sub">Toca un paradero para ver en cuánto llega tu micro.</p>
+    <p class="sub" id="sub">Toca un paradero para ver en cuánto llega tu micro.</p>
   </header>
+
+  <section class="empty" id="empty" hidden>
+    <svg class="sign" viewBox="0 0 150 150" aria-hidden="true">
+      <rect x="22" y="10" width="106" height="80" rx="12" fill="var(--plate)" stroke="var(--curb)" stroke-width="2"/>
+      <path d="M22 22a12 12 0 0 1 12-12h82a12 12 0 0 1 12 12v8H22z" fill="var(--band)"/>
+      <text x="75" y="70" text-anchor="middle" font-family="Overpass Mono, monospace" font-weight="700" font-size="30" fill="var(--muted)">+</text>
+      <rect x="71" y="90" width="8" height="44" rx="2" fill="var(--pole)"/>
+      <rect x="50" y="134" width="50" height="7" rx="3.5" fill="var(--curb)"/>
+    </svg>
+    <h2>Agrega tu primer paradero</h2>
+    <p>Busca el código en el letrero del paradero (por ejemplo PA433) y elige las micros que tomas ahí.</p>
+    <button class="btn primary" id="emptyAdd" type="button">Agregar paradero</button>
+    <button class="linkbtn" id="emptyImport" type="button">Me pasaron un link con paraderos</button>
+  </section>
 
   <main class="street" id="street"></main>
 
+  <div class="foot" id="foot" hidden>
+    <button class="linkbtn" id="shareBtn" type="button">Compartir mis paraderos</button>
+  </div>
 </div>
+
+<dialog class="sheet" id="sheet">
+  <form id="form" method="dialog" novalidate>
+    <h3 id="formTitle">Nuevo paradero</h3>
+    <div class="field">
+      <label for="fCode">Código del paradero</label>
+      <input id="fCode" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PA433" maxlength="8" required>
+    </div>
+    <div class="field">
+      <label for="fName">Nombre</label>
+      <input id="fName" autocomplete="off" placeholder="Casa, U, Trabajo…" maxlength="28">
+    </div>
+    <div class="field">
+      <label for="fRoutes">Micros que te interesan</label>
+      <input id="fRoutes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D05, 210, 418" maxlength="60">
+      <span class="hint">Sepáralas con coma. Si lo dejas vacío, el paradero se guarda igual.</span>
+    </div>
+    <p class="err" id="fErr" hidden></p>
+    <div class="row">
+      <button class="btn ghost" type="button" id="cancelBtn">Cancelar</button>
+      <button class="btn primary" type="submit" id="saveBtn">Guardar</button>
+    </div>
+    <div id="delZone" hidden>
+      <button class="btn danger" type="button" id="delBtn" style="width:100%">Borrar paradero</button>
+      <div class="confirm" id="delConfirm" hidden>
+        <p>¿Borrar este paradero?</p>
+        <div class="row">
+          <button class="btn ghost" type="button" id="delNo">No</button>
+          <button class="btn primary" type="button" id="delYes">Sí, borrar</button>
+        </div>
+      </div>
+    </div>
+    <button class="linkbtn" type="button" id="toImport">Me pasaron un link con paraderos</button>
+  </form>
+
+  <form id="importForm" method="dialog" novalidate hidden>
+    <h3>Agregar paraderos de un link</h3>
+    <div class="field">
+      <label for="fImport">Pega aquí el link que te mandaron</label>
+      <textarea id="fImport" spellcheck="false" placeholder="https://jorge6542.github.io/micros/?p=…"></textarea>
+    </div>
+    <p class="err" id="iErr" hidden></p>
+    <div class="row">
+      <button class="btn ghost" type="button" id="iCancel">Cancelar</button>
+      <button class="btn primary" type="submit">Agregar</button>
+    </div>
+  </form>
+</dialog>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 const RED_URL = "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=";
-const STOPS = [
-  ["PD390","Casa",["D05","418","429"]],["PD369","Gym",["418","429","425"]],
-  ["PH204","U",["210","210V"]],["PA502","Metro Ñuble",["D05"]],
-  ["PD851","Metro Grecia",["D05"]],["PD856","Casa Cati",["D05"]],["PD891","Casa Cati – Gym",["425"]],
-  ["PD866","Casa Cati – Metro Grecia",["D05"]],["PD373","Casa – Los Presidentes",["D05","429"]]
-];
-const street = document.getElementById("street");
-const toast = document.getElementById("toast");
-let tt;
+const KEY = "ylamicro.paraderos";
+const COLORS = {D05:"#F5B700","418":"#2E9E44","425":"#E0569B","429":"#8A4FD8","210":"#2F6FDB","210V":"#5BC4F0"};
+const DARK_TEXT = new Set(["D05","210V"]);
+const PALETTE = ["#2F6FDB","#2E9E44","#E0569B","#8A4FD8","#E07B22","#0E9F8E","#C2410C","#4F46E5","#B83280","#15803D"];
 
-STOPS.forEach(([code,name,routes],i)=>{
-  const a = document.createElement("a");
-  a.className = "stop"; a.href = RED_URL + code; a.target = "_blank"; a.rel = "noopener";
-  a.style.setProperty("--i", i);
-  a.setAttribute("aria-label", `Paradero ${code}, ${name}. Micros ${routes.join(", ")}. Ver en cuánto llega en RED`);
-  a.innerHTML = `<div class="plate">
-      <div class="band"><span>Paradero</span><svg viewBox="0 0 16 12" aria-hidden="true"><rect x="0.5" y="0.5" width="15" height="8.5" rx="2" fill="currentColor"/><rect x="2.5" y="2" width="4" height="3" rx=".6" fill="var(--band)"/><rect x="8" y="2" width="5.5" height="3" rx=".6" fill="var(--band)"/><circle cx="4" cy="10" r="1.6" fill="currentColor"/><circle cx="12" cy="10" r="1.6" fill="currentColor"/></svg></div>
-      <div class="code"></div>
-      <div class="name"></div>
-      <div class="rts"></div>
-      <div class="lane"><div class="mini"></div></div>
-    </div><div class="pole"></div><div class="base"></div>`;
-  a.querySelector(".code").textContent = code;
-  a.querySelector(".name").textContent = name;
-  const rts = a.querySelector(".rts");
-  routes.forEach(r=>{ const s=document.createElement("span"); s.className="chip "+(r==="D05"?"main":"r-"+r); s.textContent=r; rts.appendChild(s); });
-  a.addEventListener("click", ()=>{
-    show(`Abriendo <code>${code}</code> en RED…`);
-    a.classList.remove("go"); void a.offsetWidth; a.classList.add("go");
+const $ = id => document.getElementById(id);
+const street=$("street"), empty=$("empty"), foot=$("foot"), sub=$("sub"), toast=$("toast"), sheet=$("sheet");
+let stops = load(), editing = -1, tt;
+
+function load(){
+  try{ const v = JSON.parse(localStorage.getItem(KEY)||"[]"); return Array.isArray(v)?v.filter(okStop):[]; }catch(e){ return []; }
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(stops)); }catch(e){ show("No se pudo guardar en este teléfono"); } }
+function okStop(s){ return Array.isArray(s) && typeof s[0]==="string" && /^[A-Z]{1,3}\d{1,5}$/.test(s[0]); }
+function cleanCode(v){ return (v||"").toUpperCase().replace(/[^A-Z0-9]/g,""); }
+function cleanRoutes(v){ return [...new Set((v||"").toUpperCase().split(/[,;\s]+/).map(r=>r.replace(/[^A-Z0-9]/g,"")).filter(Boolean))].slice(0,8); }
+function color(r){
+  if(COLORS[r]) return COLORS[r];
+  let h=0; for(const c of r) h=(h*31+c.charCodeAt(0))>>>0; return PALETTE[h%PALETTE.length];
+}
+
+function render(){
+  street.innerHTML = "";
+  const has = stops.length>0;
+  empty.hidden = has; foot.hidden = !has; sub.hidden = !has;
+  stops.forEach(([code,name,routes],i)=>{
+    routes = routes||[];
+    const a = document.createElement("a");
+    a.className = "stop"; a.href = RED_URL + code; a.target = "_blank"; a.rel = "noopener";
+    a.style.setProperty("--i", i);
+    a.setAttribute("aria-label", `Paradero ${code}${name?", "+name:""}. Ver en cuánto llega en RED`);
+    a.innerHTML = `<div class="plate">
+        <div class="band"><span>Paradero</span><button class="edit" type="button" aria-label="Editar paradero ${code}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8-2.7.7.7-2.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button></div>
+        <div class="code"></div><div class="name"></div><div class="rts"></div>
+        <div class="lane"><div class="mini"></div></div>
+      </div><div class="pole"></div><div class="base"></div>`;
+    a.querySelector(".code").textContent = code;
+    a.querySelector(".name").textContent = name || "";
+    const rts = a.querySelector(".rts");
+    routes.forEach(r=>{
+      const s=document.createElement("span"); s.className="chip auto"; s.textContent=r;
+      s.style.background=color(r); if(DARK_TEXT.has(r)) s.style.color="#1C1500";
+      rts.appendChild(s);
+    });
+    a.querySelector(".edit").addEventListener("click", e=>{ e.preventDefault(); e.stopPropagation(); openForm(i); });
+    a.addEventListener("click", ()=>{
+      show(`Abriendo <code>${code}</code> en RED…`);
+      a.classList.remove("go"); void a.offsetWidth; a.classList.add("go");
+    });
+    street.appendChild(a);
   });
-  street.appendChild(a);
+}
+
+function openForm(i){
+  editing = i;
+  $("form").hidden=false; $("importForm").hidden=true;
+  const s = i>=0 ? stops[i] : ["","",[]];
+  $("formTitle").textContent = i>=0 ? "Editar paradero" : "Nuevo paradero";
+  $("fCode").value = s[0]; $("fName").value = s[1]||""; $("fRoutes").value = (s[2]||[]).join(", ");
+  $("fErr").hidden = true; $("delZone").hidden = i<0; $("delBtn").hidden=false; $("delConfirm").hidden=true;
+  $("toImport").hidden = i>=0;
+  if(!sheet.open) sheet.showModal();
+  if(i<0) setTimeout(()=>$("fCode").focus(),50);
+}
+function openImport(){
+  $("form").hidden=true; $("importForm").hidden=false; $("fImport").value=""; $("iErr").hidden=true;
+  if(!sheet.open) sheet.showModal();
+  setTimeout(()=>$("fImport").focus(),50);
+}
+
+$("addBtn").onclick = ()=>openForm(-1);
+$("emptyAdd").onclick = ()=>openForm(-1);
+$("emptyImport").onclick = openImport;
+$("toImport").onclick = openImport;
+$("cancelBtn").onclick = ()=>sheet.close();
+$("iCancel").onclick = ()=>sheet.close();
+sheet.addEventListener("click", e=>{ if(e.target===sheet) sheet.close(); });
+
+$("form").addEventListener("submit", e=>{
+  e.preventDefault();
+  const code = cleanCode($("fCode").value), name = $("fName").value.trim().slice(0,28), routes = cleanRoutes($("fRoutes").value);
+  const err = m=>{ $("fErr").textContent=m; $("fErr").hidden=false; };
+  if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)) return err("Escribe el código como sale en el letrero: letras y números, por ejemplo PA433.");
+  const dup = stops.findIndex(s=>s[0]===code);
+  if(dup>=0 && dup!==editing) return err(`Ya tienes el paradero ${code}.`);
+  if(editing>=0) stops[editing]=[code,name,routes]; else stops.push([code,name,routes]);
+  save(); render(); sheet.close();
+  show(editing>=0 ? `Paradero <code>${code}</code> actualizado` : `Paradero <code>${code}</code> agregado`);
 });
+$("delBtn").onclick = ()=>{ $("delBtn").hidden=true; $("delConfirm").hidden=false; };
+$("delNo").onclick = ()=>{ $("delBtn").hidden=false; $("delConfirm").hidden=true; };
+$("delYes").onclick = ()=>{
+  const code = stops[editing][0]; stops.splice(editing,1); save(); render(); sheet.close();
+  show(`Paradero <code>${code}</code> borrado`);
+};
+
+/* compartir: link con los paraderos codificados */
+function shareLink(){
+  const base = location.href.split(/[?#]/)[0];
+  return base + "?p=" + encodeURIComponent(JSON.stringify(stops));
+}
+function importFrom(text){
+  try{
+    let raw = text.trim(), m = raw.match(/[?&]p=([^&#\s]+)/);
+    raw = m ? decodeURIComponent(m[1]) : raw;
+    const list = JSON.parse(raw);
+    if(!Array.isArray(list)) throw 0;
+    let n=0;
+    list.forEach(s=>{
+      if(!Array.isArray(s)) return;
+      const code=cleanCode(s[0]); if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)||stops.some(x=>x[0]===code)) return;
+      stops.push([code,String(s[1]||"").slice(0,28),cleanRoutes((s[2]||[]).join(","))]); n++;
+    });
+    save(); render(); return n;
+  }catch(e){ return -1; }
+}
+$("importForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const n = importFrom($("fImport").value);
+  if(n<0){ $("iErr").textContent="Ese link no trae paraderos. Copia el link completo que te mandaron."; $("iErr").hidden=false; return; }
+  sheet.close(); show(n ? `Se agregaron ${n} paradero${n>1?"s":""}` : "Ya tenías todos esos paraderos");
+});
+$("shareBtn").onclick = async ()=>{
+  const url = shareLink();
+  try{
+    if(navigator.share){ await navigator.share({title:"Mis paraderos · Y La Micro?", url}); return; }
+  }catch(e){ if(e && e.name==="AbortError") return; }
+  try{ await navigator.clipboard.writeText(url); show("Link copiado. Mándaselo a quien quieras"); }
+  catch(e){ openImport(); $("fImport").value=url; $("fImport").select(); show("Copia este link y compártelo"); }
+};
+
+/* al abrir un link compartido */
+(function(){
+  const m = location.search.match(/[?&]p=([^&#]+)/);
+  if(!m) return;
+  const n = importFrom(location.search);
+  try{ history.replaceState(null,"",location.pathname); }catch(e){}
+  if(n>0) setTimeout(()=>show(`Se agregaron ${n} paradero${n>1?"s":""}`),400);
+})();
 
 function show(html){
   toast.innerHTML = html; toast.classList.add("show");
   clearTimeout(tt); tt = setTimeout(()=>toast.classList.remove("show"), 2600);
 }
+render();
 </script>
 
 </body>

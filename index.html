@@ -175,9 +175,17 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .pc:focus-visible{outline:3px solid var(--route);outline-offset:1px}
 
 /* estoy perdido */
-.lost{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px 14px;background:var(--ink);color:var(--sky);cursor:pointer;text-align:left;font:800 16px var(--f-display)}
-.lost svg{width:24px;height:24px;flex:none;color:var(--route)}
-.lost small{margin-left:auto;font:600 13px var(--f-display);opacity:.75}
+.lost{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;padding:12px 14px 12px 12px;cursor:pointer;text-align:left;
+  background:linear-gradient(135deg,#FFC928 0%,#F5B700 100%);color:#1C1500;box-shadow:0 10px 22px -12px rgba(160,110,0,.75),inset 0 -3px 0 rgba(0,0,0,.08);position:relative;overflow:hidden}
+.lost::after{content:"";position:absolute;right:-30px;top:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.18)}
+.lroute{width:64px;height:40px;flex:none;background:rgba(255,255,255,.55);border-radius:12px;padding:4px;box-sizing:content-box;color:#1C1500}
+.ldash{animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-12}}
+.ltext{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.ltext b{font:900 18px/1.1 var(--f-display)}
+.ltext small{font:700 13.5px var(--f-display);opacity:.7}
+.lgo{flex:none;width:34px;height:34px;border-radius:50%;background:#1C1500;color:#FFC928;display:grid;place-items:center;position:relative;z-index:1}
+.lgo svg{width:18px;height:18px}
 .lost:active{transform:scale(.98)}
 .lost:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .sheet.tall .tsheet{max-height:88vh;overflow-y:auto}
@@ -320,7 +328,15 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
         <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
       </div>
     </div>
-    <button class="lost" id="lostBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg><span>Estoy perdido</span><small>¿Qué micro tomo?</small></button>
+    <button class="lost" id="lostBtn" type="button">
+      <svg class="lroute" viewBox="0 0 64 40" aria-hidden="true">
+        <path class="ldash" d="M8 30 C 20 30, 22 12, 34 12 S 48 22, 54 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 5"/>
+        <circle cx="8" cy="30" r="5" fill="#1e88e5" stroke="#fff" stroke-width="2"/>
+        <rect x="49" y="2" width="12" height="9" rx="2" fill="#E2382F"/><rect x="54.3" y="11" width="1.6" height="9" fill="currentColor"/>
+      </svg>
+      <span class="ltext"><b>Estoy perdido</b><small>¿Qué micro tomo?</small></span>
+      <span class="lgo" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
     <p class="sub" id="sub">Toca un paradero para ver en cuánto llega. Mantén apretado para moverlo.</p>
   </header>
 
@@ -449,7 +465,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
     </div>
     <div class="tlist" id="tList" aria-live="polite"></div>
     <div class="tfoot">
-      <div class="tleft"><button class="linkbtn wherebtn" id="tWhere" type="button">¿Dónde está?</button><span class="tupd" id="tUpd"></span></div>
+      <div class="tleft"><button class="linkbtn wherebtn" id="tWhere" type="button">¿Cómo llego al paradero?</button><span class="tupd" id="tUpd"></span></div>
       <button class="btn primary tref" id="tRef" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.7h-3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actualizar</span></button>
     </div>
   </div>

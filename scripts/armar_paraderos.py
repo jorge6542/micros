@@ -1,4 +1,4 @@
-"""Arma paraderos.json desde el GTFS oficial del DTPM: {codigo: [nombre, [micros]]}."""
+"""Arma paraderos.json desde el GTFS oficial del DTPM: {codigo: [nombre, [micros], lat, lon]}."""
 import csv, io, json, re, sys, urllib.request, zipfile
 
 PAGINA = "https://www.dtpm.cl/index.php/gtfs-vigente"
@@ -31,7 +31,9 @@ paradas = {}
 for s in leer(z, "stops.txt"):
     cod = (s.get("stop_code") or s["stop_id"]).strip().upper()
     nombre = re.sub(r"^[A-Z]{1,3}\d{1,5}\s*-\s*", "", s.get("stop_name", "").strip())
-    paradas[s["stop_id"]] = (cod, nombre)
+    try: pos = (round(float(s["stop_lat"]), 5), round(float(s["stop_lon"]), 5))
+    except (KeyError, ValueError): pos = (None, None)
+    paradas[s["stop_id"]] = (cod, nombre, pos)
 
 micros = {}
 for st in leer(z, "stop_times.txt"):
@@ -45,10 +47,10 @@ def orden(r):
 
 salida = {}
 for sid, rs in micros.items():
-    cod, nombre = paradas[sid]
+    cod, nombre, (lat, lon) = paradas[sid]
     if re.fullmatch(r"[A-Z]{1,3}\d{1,5}", cod):
-        prev = salida.get(cod, [nombre, []])
-        salida[cod] = [prev[0] or nombre, sorted(set(prev[1]) | rs, key=orden)]
+        prev = salida.get(cod, [nombre, [], lat, lon])
+        salida[cod] = [prev[0] or nombre, sorted(set(prev[1]) | rs, key=orden), prev[2] or lat, prev[3] or lon]
 
 with open("paraderos.json", "w", encoding="utf-8") as f:
     json.dump(dict(sorted(salida.items())), f, ensure_ascii=False, separators=(",", ":"))

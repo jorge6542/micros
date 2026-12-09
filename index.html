@@ -137,6 +137,28 @@ h1 span{color:var(--band)}
 
 .foot{display:flex;justify-content:center;padding-top:4px}
 
+/* buscador de paraderos */
+.searchrow{display:flex;gap:8px}
+.searchrow input{flex:1;min-width:0}
+.near{flex:none;display:flex;align-items:center;gap:5px;border:1.5px solid var(--curb);background:var(--sky);color:var(--plate-ink);border-radius:10px;padding:0 12px;font:800 14px var(--f-display);cursor:pointer}
+.near svg{width:18px;height:18px;color:var(--band)}
+.near:focus-visible{outline:3px solid var(--route)}
+.results{list-style:none;margin:0;padding:4px;max-height:240px;overflow-y:auto;background:var(--sky);border:1.5px solid var(--curb);border-radius:12px;-webkit-overflow-scrolling:touch}
+.results li{display:flex;align-items:baseline;gap:10px;padding:10px;border-radius:8px;cursor:pointer}
+.results li:active,.results li.on{background:var(--plate)}
+.results .rc{font:700 15px var(--f-code);flex:none}
+.results .rn{font-size:14px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.results .rd{font:700 12px var(--f-code);color:var(--band);flex:none}
+.results .more{cursor:default;color:var(--muted);font-size:13px;justify-content:center}
+
+/* ordenar arrastrando */
+.stop{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.stop.lift{animation:none;z-index:5;position:relative}
+.stop.lift .plate{transform:scale(1.06) rotate(-1.5deg);box-shadow:0 18px 30px -12px rgba(0,0,0,.6)}
+.stop.ghost{opacity:.35}
+body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite alternate}
+@keyframes jiggle{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}
+
 /* micros sugeridas para el paradero */
 .pick{display:flex;flex-direction:column;gap:8px;background:var(--sky);border-radius:12px;padding:10px 12px}
 .pick .hint b{color:var(--plate-ink)}
@@ -180,7 +202,7 @@ h1 span{color:var(--band)}
       </div>
       <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
     </div>
-    <p class="sub" id="sub">Toca un paradero para ver en cuánto llega tu micro.</p>
+    <p class="sub" id="sub">Toca un paradero para ver en cuánto llega. Mantén apretado para moverlo.</p>
   </header>
 
   <section class="empty" id="empty" hidden>
@@ -192,7 +214,7 @@ h1 span{color:var(--band)}
       <rect x="50" y="134" width="50" height="7" rx="3.5" fill="var(--curb)"/>
     </svg>
     <h2>Agrega tu primer paradero</h2>
-    <p>Busca el código en el letrero del paradero (por ejemplo PA433) y elige las micros que tomas ahí.</p>
+    <p>Búscalo por código o por calle y elige tus micros.</p>
     <button class="btn primary" id="emptyAdd" type="button">Agregar paradero</button>
     <button class="linkbtn" id="emptyImport" type="button">Me pasaron un link con paraderos</button>
   </section>
@@ -208,8 +230,12 @@ h1 span{color:var(--band)}
   <form id="form" method="dialog" novalidate>
     <h3 id="formTitle">Nuevo paradero</h3>
     <div class="field">
-      <label for="fCode">Código del paradero</label>
-      <input id="fCode" class="code-in" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PA433" maxlength="8" required>
+      <label for="fCode">Paradero</label>
+      <div class="searchrow">
+        <input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código o calle" maxlength="40" required role="combobox" aria-expanded="false" aria-controls="results">
+        <button class="near" id="nearBtn" type="button" aria-label="Paraderos cerca de mí"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.6 6-10a6 6 0 1 0-12 0c0 4.4 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="8" r="2.2" fill="currentColor"/></svg><span>Cerca</span></button>
+      </div>
+      <ul class="results" id="results" role="listbox" hidden></ul>
     </div>
     <div class="field">
       <label for="fName">Nombre</label>
@@ -217,12 +243,12 @@ h1 span{color:var(--band)}
     </div>
     <div class="field">
       <label for="fRoutes">Micros que te interesan</label>
-      <input id="fRoutes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D05, 210, 418" maxlength="60">
+      <input id="fRoutes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Ej: D05, 210" maxlength="60">
       <div class="pick" id="pick" hidden>
         <span class="hint" id="pickInfo"></span>
         <div class="pickchips" id="pickChips"></div>
       </div>
-      <span class="hint" id="routesHint">Sepáralas con coma. Si lo dejas vacío, el paradero se guarda igual.</span>
+
     </div>
     <p class="err" id="fErr" hidden></p>
     <div class="row">
@@ -288,7 +314,7 @@ function render(){
   stops.forEach(([code,name,routes],i)=>{
     routes = routes||[];
     const a = document.createElement("a");
-    a.className = "stop"; a.href = RED_URL + code; a.target = "_blank"; a.rel = "noopener";
+    a.className = "stop"; a.dataset.code = code; a.href = RED_URL + code; a.target = "_blank"; a.rel = "noopener";
     a.style.setProperty("--i", i);
     a.setAttribute("aria-label", `Paradero ${code}${name?", "+name:""}. Ver en cuánto llega en RED`);
     a.innerHTML = `<div class="plate">
@@ -341,10 +367,119 @@ async function suggest(){
   box.hidden=false;
 }
 let sugT;
-document.addEventListener("input", e=>{ if(e.target.id==="fCode"){ clearTimeout(sugT); sugT=setTimeout(suggest,250);} });
+const norm = t=>t.normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase();
+function natural(a,b){ const ma=a.match(/^([A-Z]+)(\d+)/), mb=b.match(/^([A-Z]+)(\d+)/); return ma&&mb&&ma[1]===mb[1] ? ma[2]-mb[2] : a<b?-1:1; }
+function listResults(items, more){
+  const ul=$("results"); ul.innerHTML="";
+  items.forEach(([code,name,dist])=>{
+    const li=document.createElement("li"); li.setAttribute("role","option");
+    li.innerHTML='<span class="rc"></span><span class="rn"></span>'+(dist!=null?'<span class="rd"></span>':'');
+    li.querySelector(".rc").textContent=code; li.querySelector(".rn").textContent=name;
+    if(dist!=null) li.querySelector(".rd").textContent = dist<1000? Math.round(dist/10)*10+" m" : (dist/1000).toFixed(1)+" km";
+    li.onclick=()=>pickStop(code);
+    ul.appendChild(li);
+  });
+  if(more){ const li=document.createElement("li"); li.className="more"; li.textContent=more; ul.appendChild(li); }
+  ul.hidden = !items.length && !more; $("fCode").setAttribute("aria-expanded", !ul.hidden);
+}
+function hideResults(){ $("results").hidden=true; $("fCode").setAttribute("aria-expanded","false"); }
+function pickStop(code){
+  $("fCode").value=code; hideResults(); suggest();
+}
+async function search(){
+  const raw=$("fCode").value.trim(), q=norm(raw).replace(/\s+/g," ");
+  const compact=q.replace(/[^A-Z0-9]/g,"");
+  if(/^[A-Z]{2,3}\d*$/.test(compact) && !/\s/.test(raw)){            // código: desde 2 letras
+    await getData(); if(!DATA) return hideResults();
+    if(norm($("fCode").value.trim()).replace(/[^A-Z0-9]/g,"")!==compact) return;
+    const hits=Object.keys(DATA).filter(c=>c.startsWith(compact)).sort(natural);
+    if(hits.length===1 && hits[0]===compact){ hideResults(); return suggest(); }
+    listResults(hits.slice(0,60).map(c=>[c,DATA[c][0]]), hits.length>60? "Sigue escribiendo para ver más": hits.length?"":"No encontré ese código" );
+    $("pick").hidden=true; $("fName").placeholder="Casa, U, Trabajo…"; return;
+  }
+  if(q.replace(/\s/g,"").length>=3 && /[A-Z]{3}/.test(q)){            // calle
+    await getData(); if(!DATA) return hideResults();
+    const words=q.split(" ").filter(Boolean);
+    const hits=[];
+    for(const c in DATA){ const n=norm(DATA[c][0]); if(words.every(w=>n.includes(w))) hits.push(c); }
+    hits.sort(natural);
+    listResults(hits.slice(0,60).map(c=>[c,DATA[c][0]]), hits.length>60? "Escribe también la esquina para ver menos": hits.length?"":"No encontré esa calle");
+    $("pick").hidden=true; $("fName").placeholder="Casa, U, Trabajo…"; return;
+  }
+  hideResults(); $("pick").hidden=true; $("fName").placeholder="Casa, U, Trabajo…";
+}
+document.addEventListener("input", e=>{ if(e.target.id==="fCode"){ clearTimeout(sugT); sugT=setTimeout(search,200);} });
+
+$("nearBtn").onclick = async ()=>{
+  if(!navigator.geolocation){ show("Este teléfono no comparte la ubicación"); return; }
+  $("nearBtn").disabled=true;
+  const [data] = await Promise.all([getData()]);
+  navigator.geolocation.getCurrentPosition(pos=>{
+    $("nearBtn").disabled=false;
+    if(!DATA) return show("No pude cargar los paraderos. Revisa tu internet");
+    const {latitude:la, longitude:lo}=pos.coords, k=Math.PI/180, out=[];
+    for(const c in DATA){ const d=DATA[c]; if(d[2]==null) continue;
+      const x=(d[3]-lo)*k*Math.cos(la*k), y=(d[2]-la)*k; out.push([c,d[0],Math.sqrt(x*x+y*y)*6371000]); }
+    out.sort((a,b)=>a[2]-b[2]);
+    listResults(out.slice(0,10));
+  }, err=>{
+    $("nearBtn").disabled=false;
+    show(err.code===1 ? "Sin permiso de ubicación. Actívalo en Ajustes → Privacidad → Localización" : "No pude saber dónde estás");
+  }, {enableHighAccuracy:true, timeout:10000, maximumAge:60000});
+};
+
+/* ordenar: mantener apretado y arrastrar */
+(function(){
+  let timer=null, drag=null, startX=0, startY=0, justDragged=false;
+  const HOLD=450;
+  function cardAt(x,y){ const el=document.elementFromPoint(x,y); return el && el.closest(".stop"); }
+  function begin(card){
+    drag=card; card.classList.add("lift"); document.body.classList.add("sorting");
+    if(navigator.vibrate) try{navigator.vibrate(15);}catch(e){}
+  }
+  function move(x,y){
+    const over=cardAt(x,y);
+    if(over && over!==drag){
+      const kids=[...street.children], a=kids.indexOf(drag), b=kids.indexOf(over);
+      street.insertBefore(drag, a<b? over.nextSibling : over);
+    }
+  }
+  function end(){
+    clearTimeout(timer); timer=null;
+    if(!drag) return;
+    drag.classList.remove("lift"); document.body.classList.remove("sorting");
+    const order=[...street.children].map(c=>c.dataset.code);
+    stops.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])); save();
+    drag=null; justDragged=true; setTimeout(()=>justDragged=false,350);
+  }
+  street.addEventListener("touchstart", e=>{
+    const card=e.target.closest(".stop"); if(!card || e.target.closest(".edit") || e.touches.length>1) return;
+    startX=e.touches[0].clientX; startY=e.touches[0].clientY;
+    timer=setTimeout(()=>{ timer=null; begin(card); }, HOLD);
+  }, {passive:true});
+  document.addEventListener("touchmove", e=>{
+    const t=e.touches[0];
+    if(timer && (Math.abs(t.clientX-startX)>8 || Math.abs(t.clientY-startY)>8)){ clearTimeout(timer); timer=null; }
+    if(drag){ e.preventDefault(); move(t.clientX,t.clientY); }
+  }, {passive:false});
+  document.addEventListener("touchend", end); document.addEventListener("touchcancel", end);
+  // con mouse (computador)
+  street.addEventListener("mousedown", e=>{
+    const card=e.target.closest(".stop"); if(!card || e.target.closest(".edit")) return;
+    startX=e.clientX; startY=e.clientY; timer=setTimeout(()=>{ timer=null; begin(card); }, HOLD);
+  });
+  document.addEventListener("mousemove", e=>{
+    if(timer && (Math.abs(e.clientX-startX)>8 || Math.abs(e.clientY-startY)>8)){ clearTimeout(timer); timer=null; }
+    if(drag) move(e.clientX,e.clientY);
+  });
+  document.addEventListener("mouseup", end);
+  street.addEventListener("click", e=>{ if(justDragged || drag){ e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  street.addEventListener("contextmenu", e=>{ if(e.target.closest(".stop")) e.preventDefault(); });
+  street.addEventListener("dragstart", e=>e.preventDefault());
+})();
 
 function openForm(i){
-  $("pick").hidden = true; $("fName").placeholder = "Casa, U, Trabajo…";
+  $("pick").hidden = true; hideResults(); $("fName").placeholder = "Casa, U, Trabajo…";
   editing = i;
   $("form").hidden=false; $("importForm").hidden=true;
   const s = i>=0 ? stops[i] : ["","",[]];
@@ -374,7 +509,7 @@ $("form").addEventListener("submit", e=>{
   e.preventDefault();
   const code = cleanCode($("fCode").value), name = ($("fName").value.trim() || (DATA&&DATA[code]?DATA[code][0]:"")).slice(0,28), routes = cleanRoutes($("fRoutes").value);
   const err = m=>{ $("fErr").textContent=m; $("fErr").hidden=false; };
-  if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)) return err("Escribe el código como sale en el letrero: letras y números, por ejemplo PA433.");
+  if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)) return err("Elige un paradero de la lista o escribe su código, por ejemplo PA433.");
   const dup = stops.findIndex(s=>s[0]===code);
   if(dup>=0 && dup!==editing) return err(`Ya tienes el paradero ${code}.`);
   if(editing>=0) stops[editing]=[code,name,routes]; else stops.push([code,name,routes]);

@@ -278,6 +278,31 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .tiles{filter:saturate(.55) contrast(.95)}
 .tiles.dark{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
 
+/* cuentas */
+.auth{position:fixed;inset:0;z-index:50;background:linear-gradient(180deg,var(--sky),var(--sky2));overflow-y:auto;display:flex;justify-content:center;
+  padding:calc(28px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.authcard{width:100%;max-width:420px;display:flex;flex-direction:column;gap:22px}
+.authlogo{display:flex;align-items:center;gap:12px;justify-content:center;padding-top:10px}
+.authlogo h1{font-size:36px}
+.aform{background:var(--plate);color:var(--plate-ink);border-radius:20px;padding:20px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 14px 30px -18px rgba(10,25,40,.55)}
+.aform h2{margin:0;font:900 22px var(--f-display);text-wrap:balance}
+.amsg{margin:0;color:var(--muted);font-size:14.5px;line-height:1.45}
+.amsg.sm{font-size:13px}
+.aform .btn{text-align:center;text-decoration:none}
+.waiticon{font-size:40px;line-height:1}
+.acct{position:relative}
+.abadge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--band);color:#fff;font:800 11px/20px var(--f-display);text-align:center;padding:0 5px;box-shadow:0 0 0 2px var(--sky)}
+.ach{margin:6px 0 0;font:800 12px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ulist{display:flex;flex-direction:column;gap:8px}
+.urow{display:flex;align-items:center;gap:10px;background:var(--sky);border-radius:12px;padding:10px 12px}
+.urow .ui{flex:1;min-width:0}
+.urow .ui b{display:block;font-size:15px}
+.urow .ui small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ubtn{border:0;border-radius:9px;padding:8px 11px 6px;font:800 13px var(--f-display);cursor:pointer}
+.ubtn.ok{background:#2E9E44;color:#fff}
+.ubtn.no{background:transparent;color:var(--band);border:1.5px solid var(--band)}
+.uempty{color:var(--muted);font-size:13.5px;padding:2px 2px 6px}
+
 /* tiempos de llegada */
 .tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
 .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -338,6 +363,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
         <h1>Y La <span>Micro?</span></h1>
       </div>
       <div class="topbtns">
+        <button class="share acct" id="acctBtn" type="button" aria-label="Mi cuenta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="abadge" id="abadge" hidden></span></button>
         <button class="share" id="shareBtn" type="button" aria-label="Compartir mis paraderos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
         <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
       </div>
@@ -492,6 +518,64 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
   </div>
 </dialog>
 
+<div class="auth" id="auth">
+  <div class="authcard">
+    <div class="authlogo"><div class="busmark" aria-hidden="true"><div class="body"><div class="win w1"></div><div class="win w2"></div><div class="win w3"></div></div><div class="tire t1"></div><div class="tire t2"></div></div><h1>Y La <span>Micro?</span></h1></div>
+
+    <form id="loginForm" class="aform" novalidate>
+      <h2>Inicia sesión</h2>
+      <div class="field"><label for="lEmail">Correo</label><input id="lEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></div>
+      <div class="field"><label for="lPass">Contraseña</label><input id="lPass" type="password" autocomplete="current-password"></div>
+      <p class="err" id="lErr" hidden></p>
+      <button class="btn primary" type="submit" id="lGo">Entrar</button>
+      <button class="linkbtn" type="button" id="toReg">¿No tienes cuenta? Créala aquí</button>
+    </form>
+
+    <form id="regForm" class="aform" novalidate hidden>
+      <h2>Crea tu cuenta</h2>
+      <p class="amsg">Cuando la crees, Jorge tiene que aprobarla para que puedas usar la app.</p>
+      <div class="field"><label for="rName">Nombre</label><input id="rName" autocomplete="name" maxlength="40"></div>
+      <div class="field"><label for="rEmail">Correo</label><input id="rEmail" type="email" autocomplete="username" inputmode="email" autocapitalize="off"></div>
+      <div class="field"><label for="rPass">Contraseña</label><input id="rPass" type="password" autocomplete="new-password" placeholder="Mínimo 6 caracteres"></div>
+      <p class="err" id="rErr" hidden></p>
+      <button class="btn primary" type="submit" id="rGo">Crear cuenta</button>
+      <button class="linkbtn" type="button" id="toLogin">Ya tengo cuenta</button>
+    </form>
+
+    <div id="waitBox" class="aform" hidden>
+      <div class="waiticon" aria-hidden="true">⏳</div>
+      <h2>Tu cuenta está esperando aprobación</h2>
+      <p class="amsg">Avísale a Jorge que la creaste. Cuando la apruebe, vuelve a entrar con tu correo y contraseña.</p>
+      <button class="btn ghost" type="button" id="waitBack">Volver a iniciar sesión</button>
+    </div>
+
+    <div id="movedBox" class="aform" hidden>
+      <h2>La app se cambió de dirección</h2>
+      <p class="amsg">Ahora está en <b>ylamicro.pages.dev</b> y necesita una cuenta. Toca el botón: tus paraderos se llevan solos.</p>
+      <a class="btn primary" id="movedGo" href="https://ylamicro.pages.dev/">Ir a la app nueva</a>
+      <p class="amsg sm">Después, en tu iPhone, agrega la nueva al inicio y borra este ícono.</p>
+    </div>
+  </div>
+</div>
+
+<dialog class="sheet tall" id="acct">
+  <div class="tsheet">
+    <div class="thead">
+      <div><h3 class="trip-t" id="acName"></h3><div class="tname" id="acEmail"></div></div>
+      <button class="tclose" id="acClose" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <section id="adminBox" hidden>
+      <h4 class="ach">Solicitudes pendientes</h4>
+      <div class="ulist" id="uPend"></div>
+      <h4 class="ach">Con acceso</h4>
+      <div class="ulist" id="uOk"></div>
+      <h4 class="ach" id="uBlkH">Sin acceso</h4>
+      <div class="ulist" id="uBlk"></div>
+    </section>
+    <button class="btn ghost" type="button" id="logoutBtn">Cerrar sesión</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -501,6 +585,14 @@ const DARK_TEXT = new Set(["D05","210V"]);
 const PALETTE = ["#2F6FDB","#2E9E44","#E0569B","#8A4FD8","#E07B22","#0E9F8E","#C2410C","#4F46E5","#B83280","#15803D"];
 
 const $ = id => document.getElementById(id);
+/* sesión */
+const TKEY="ylamicro.sesion";
+let TOKEN=null; try{ TOKEN=localStorage.getItem(TKEY); }catch(e){}
+let ME=null;
+function afetch(url, opts={}){
+  const headers={...(opts.headers||{})}; if(TOKEN) headers.Authorization="Bearer "+TOKEN;
+  return fetch(url,{cache:"no-store",...opts,headers}).then(r=>{ if(r.status===401 && !/\/api\/(entrar|registro)/.test(url)) showAuth("login"); return r; });
+}
 const street=$("street"), empty=$("empty"), sub=$("sub"), toast=$("toast"), sheet=$("sheet");
 let stops = load(), editing = -1, tt;
 
@@ -691,7 +783,7 @@ $("nearBtn").onclick = async ()=>{
 })();
 
 /* estoy perdido: planificador de viajes (OpenTripPlanner del DTPM, el mismo que usa red.cl) */
-const OTP = "https://dtpm.amigocloud.com/api/otp/plan";
+const OTP = "/api/viaje";
 const trip = $("trip");
 const place = {from:null, to:null};   // {nombre, lat, lon}
 let sugFor = null, sugT2 = null;
@@ -745,7 +837,7 @@ async function geoSearch(q){
   const num=(q.match(/\b(\d{1,5})\b/)||[])[1];
   const street=q.replace(/\b\d{1,5}\b/g," ").replace(/\s+/g," ").trim();
   const [red, osm, osm2] = await Promise.all([
-    fetch(API+"?q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({})),
+    afetch("/api/buscar?q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({})),
     ph(q),
     ph(norm(street).split(/\s+/).filter(w=>!STOPW.has(w)).join(" ").toLowerCase() || street)
   ]);
@@ -836,7 +928,7 @@ $("tripForm").addEventListener("submit", async e=>{
   let its=[];
   try{
     const url=`${OTP}?date=${date}&mode=WALK%2CTRANSIT&time=${time}&fromPlace=${from.lat},${from.lon}&toPlace=${to.lat},${to.lon}&numItineraries=6&arriveBy=false`;
-    const d=await (await fetch(url)).json(); its=(d.plan&&d.plan.itineraries)||[];
+    const d=await (await afetch(url)).json(); its=(d.plan&&d.plan.itineraries)||[];
   }catch(x){ return err("No pude buscar el viaje. Revisa tu internet e inténtalo de nuevo."); }
   $("tGo").disabled=false; $("tGo").textContent="Buscar viaje";
   if(!its.length) return err("No encontré viajes en transporte público entre esos lugares.");
@@ -848,7 +940,7 @@ $("tripForm").addEventListener("submit", async e=>{
 function shortStop(name){ return (name||"").replace(/^Parada \d+\s*\/\s*/,"").replace(/\s*\/\s*esq\.\s*/i," con ").replace(/^\(M\)\s*/,"Metro "); }
 function etaFill(code, route, el){
   el.textContent="Buscando próxima micro…"; el.className="leta";
-  fetch(API+"?p="+code,{cache:"no-store"}).then(r=>r.json()).then(d=>{
+  afetch("/api/llegada?p="+code).then(r=>r.json()).then(d=>{
     const s=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
     const b1=s&&s.buses&&s.buses[0];
     if(!b1){ el.textContent="Sin micros informadas ahora"; el.className="leta none"; return; }
@@ -1008,7 +1100,7 @@ async function stopMap(code, name){
   openMap({title:code, sub:name||d[0], stops:[{lat:d[2],lon:d[3],label:code}], onFirstFix: async ll=>{
     try{
       const {date,time}=santiagoNow();
-      const j=await (await fetch(`${OTP}?date=${date}&mode=WALK&time=${time}&fromPlace=${ll[0]},${ll[1]}&toPlace=${d[2]},${d[3]}&numItineraries=1`)).json();
+      const j=await (await afetch(`${OTP}?date=${date}&mode=WALK&time=${time}&fromPlace=${ll[0]},${ll[1]}&toPlace=${d[2]},${d[3]}&numItineraries=1`)).json();
       const leg=j.plan&&j.plan.itineraries[0]&&j.plan.itineraries[0].legs[0];
       if(leg&&leg.legGeometry){ L.polyline(decodePoly(leg.legGeometry.points),{color:"#8A98A5",weight:4,dashArray:"2 8",lineCap:"round"}).addTo(layerGroup);
         $("mapHint").textContent=`Estás a ${Math.max(1,Math.round(leg.duration/60))} min caminando (${Math.round(leg.distance/10)*10} m). El punto azul eres tú.`; }
@@ -1018,7 +1110,6 @@ async function stopMap(code, name){
 $("tWhere").onclick=()=>{ if(tStop) stopMap(tStop[0], tStop[1]); };
 
 /* tiempos de llegada dentro de la app */
-const API = "https://hello-world-aged-king-3aa9.jorgeivan2004.workers.dev/";
 const times = $("times");
 let tStop = null, tTimer = null, tBusy = false;
 function fmtTime(t){
@@ -1045,7 +1136,7 @@ async function loadTimes(){
   tBusy = true; $("tRef").classList.add("spin");
   const code = tStop[0], mine = tStop[2] || [];
   try{
-    const r = await fetch(API + "?p=" + code, {cache:"no-store"});
+    const r = await afetch("/api/llegada?p=" + code);
     const d = await r.json();
     if(!r.ok || d.error) throw 0;
     if(!tStop || tStop[0]!==code) return;
@@ -1188,6 +1279,84 @@ function show(html){
   clearTimeout(tt); tt = setTimeout(()=>toast.classList.remove("show"), 2600);
 }
 render();
+
+/* ---------- cuentas: pantallas ---------- */
+function showAuth(which){
+  $("auth").hidden=false; document.body.style.overflow="hidden";
+  ["loginForm","regForm","waitBox","movedBox"].forEach(id=>$(id).hidden=true);
+  $({login:"loginForm",reg:"regForm",wait:"waitBox",moved:"movedBox"}[which]).hidden=false;
+}
+function hideAuth(){ $("auth").hidden=true; document.body.style.overflow=""; }
+function setSession(token,user){ TOKEN=token; ME=user; try{ localStorage.setItem(TKEY,token); }catch(e){} afterLogin(); }
+function afterLogin(){
+  hideAuth(); $("acctBtn").hidden=false;
+  if(ME && ME.admin) refreshPending();
+}
+async function postJSON(url,data){ const r=await afetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}); let d={}; try{ d=await r.json(); }catch(e){} return {r,d}; }
+$("toReg").onclick=()=>showAuth("reg");
+$("toLogin").onclick=()=>showAuth("login");
+$("waitBack").onclick=()=>showAuth("login");
+$("loginForm").addEventListener("submit", async e=>{
+  e.preventDefault(); const err=$("lErr"); err.hidden=true; $("lGo").disabled=true;
+  try{
+    const {d}=await postJSON("/api/entrar",{email:$("lEmail").value,password:$("lPass").value});
+    if(d.estado==="ok") setSession(d.token,d.user);
+    else if(d.estado==="pendiente") showAuth("wait");
+    else { err.textContent=d.mensaje||"No pude iniciar sesión."; err.hidden=false; }
+  }catch(x){ err.textContent="No pude conectarme. Revisa tu internet."; err.hidden=false; }
+  $("lGo").disabled=false;
+});
+$("regForm").addEventListener("submit", async e=>{
+  e.preventDefault(); const err=$("rErr"); err.hidden=true; $("rGo").disabled=true;
+  try{
+    const {d}=await postJSON("/api/registro",{name:$("rName").value,email:$("rEmail").value,password:$("rPass").value});
+    if(d.estado==="ok") setSession(d.token,d.user);
+    else if(d.estado==="pendiente"){ $("lEmail").value=$("rEmail").value; showAuth("wait"); }
+    else { err.textContent=d.mensaje||"No pude crear la cuenta."; err.hidden=false; }
+  }catch(x){ err.textContent="No pude conectarme. Revisa tu internet."; err.hidden=false; }
+  $("rGo").disabled=false;
+});
+
+/* ---------- mi cuenta / administración ---------- */
+const acct=$("acct");
+$("acctBtn").onclick=()=>{ if(!ME) return; $("acName").textContent=ME.name; $("acEmail").textContent=ME.email+(ME.admin?" · administrador":"");
+  $("adminBox").hidden=!ME.admin; if(ME.admin) loadUsers(); acct.showModal(); };
+$("acClose").onclick=()=>acct.close();
+acct.addEventListener("click", e=>{ if(e.target===acct) acct.close(); });
+$("logoutBtn").onclick=async ()=>{ try{ await postJSON("/api/salir",{}); }catch(e){} TOKEN=null; ME=null; try{ localStorage.removeItem(TKEY); }catch(e){} acct.close(); $("acctBtn").hidden=true; showAuth("login"); };
+async function refreshPending(){
+  try{ const d=await (await afetch("/api/admin/usuarios")).json(); const n=(d.usuarios||[]).filter(u=>u.status==="pendiente").length;
+    $("abadge").hidden=!n; $("abadge").textContent=n; return d.usuarios||[]; }catch(e){ return []; }
+}
+function userRow(u, actions){
+  const row=document.createElement("div"); row.className="urow";
+  row.innerHTML='<div class="ui"><b></b><small></small></div>'; row.querySelector("b").textContent=u.name+(u.admin?" (tú)":""); row.querySelector("small").textContent=u.email;
+  actions.forEach(([label,cls,estado])=>{ const b=document.createElement("button"); b.type="button"; b.className="ubtn "+cls; b.textContent=label;
+    b.onclick=async ()=>{ b.disabled=true; await postJSON("/api/admin/estado",{email:u.email,estado}); loadUsers(); show(estado==="ok"?`${u.name} ya puede usar la app`:estado==="borrar"?"Solicitud rechazada":`${u.name} ya no tiene acceso`); };
+    row.appendChild(b); });
+  return row;
+}
+async function loadUsers(){
+  const list=await refreshPending();
+  const fill=(id, arr, acts, empty)=>{ const box=$(id); box.innerHTML=""; if(!arr.length){ box.innerHTML='<div class="uempty"></div>'; box.firstChild.textContent=empty; } arr.forEach(u=>box.appendChild(userRow(u, u.admin?[]:acts))); };
+  fill("uPend", list.filter(u=>u.status==="pendiente"), [["Aprobar","ok","ok"],["Rechazar","no","borrar"]], "No hay solicitudes nuevas.");
+  fill("uOk", list.filter(u=>u.status==="ok"), [["Quitar acceso","no","bloqueado"]], "Nadie todavía.");
+  const blk=list.filter(u=>u.status==="bloqueado"); $("uBlkH").hidden=!blk.length;
+  fill("uBlk", blk, [["Dar acceso","ok","ok"],["Borrar","no","borrar"]], "");
+}
+
+/* ---------- inicio ---------- */
+(async function boot(){
+  document.body.style.overflow="hidden";
+  if(/github\.io$/.test(location.hostname)){
+    const link="https://ylamicro.pages.dev/"+(stops.length?"?p="+encodeURIComponent(JSON.stringify(stops)):"");
+    $("movedGo").href=link; showAuth("moved"); return;
+  }
+  if(!TOKEN){ showAuth("login"); return; }
+  try{ const r=await afetch("/api/yo"); if(r.ok){ ME=(await r.json()).user; afterLogin(); } else if(r.status!==401) afterLogin(); }
+  catch(e){ afterLogin(); }   /* sin internet: dejar usar lo guardado */
+})();
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && ME && ME.admin) refreshPending(); });
 
 /* sin zoom en la app (solo en el mapa) */
 ["gesturestart","gesturechange","gestureend"].forEach(t=>document.addEventListener(t, e=>{ if(!(e.target.closest&&e.target.closest("#map"))) e.preventDefault(); }, {passive:false}));

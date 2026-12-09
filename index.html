@@ -115,6 +115,12 @@ h1 span{color:var(--band)}
 .add:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .add span{margin-top:3px}
 
+.topbtns{display:flex;gap:10px;align-items:center;flex:none}
+.share{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--curb);background:var(--plate);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
+.share svg{width:22px;height:22px}
+.share:active{transform:scale(.92)}
+.share:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+
 /* botón editar en el letrero */
 .edit{border:0;background:rgba(255,255,255,.22);color:var(--band-ink);width:26px;height:20px;border-radius:6px;display:grid;place-items:center;cursor:pointer;padding:0}
 .edit svg{width:14px;height:14px}
@@ -145,7 +151,8 @@ h1 span{color:var(--band)}
 .near:focus-visible{outline:3px solid var(--route)}
 .results{list-style:none;margin:0;padding:4px;max-height:240px;overflow-y:auto;background:var(--sky);border:1.5px solid var(--curb);border-radius:12px;-webkit-overflow-scrolling:touch}
 .results li{display:flex;align-items:baseline;gap:10px;padding:10px;border-radius:8px;cursor:pointer}
-.results li:active,.results li.on{background:var(--plate)}
+.results li:active{background:var(--plate)}
+.results li.on{background:var(--plate);box-shadow:inset 3px 0 0 var(--band)}
 .results .rc{font:700 15px var(--f-code);flex:none}
 .results .rn{font-size:14px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .results .rd{font:700 12px var(--f-code);color:var(--band);flex:none}
@@ -226,7 +233,10 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
         <div class="busmark" aria-hidden="true"><div class="body"><div class="win w1"></div><div class="win w2"></div><div class="win w3"></div></div><div class="tire t1"></div><div class="tire t2"></div></div>
         <h1>Y La <span>Micro?</span></h1>
       </div>
-      <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
+      <div class="topbtns">
+        <button class="share" id="shareBtn" type="button" aria-label="Compartir mis paraderos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
+      </div>
     </div>
     <p class="sub" id="sub">Toca un paradero para ver en cuánto llega. Mantén apretado para moverlo.</p>
   </header>
@@ -247,9 +257,6 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 
   <main class="street" id="street"></main>
 
-  <div class="foot" id="foot" hidden>
-    <button class="linkbtn" id="shareBtn" type="button">Compartir mis paraderos</button>
-  </div>
 </div>
 
 <dialog class="sheet" id="sheet">
@@ -334,7 +341,7 @@ const DARK_TEXT = new Set(["D05","210V"]);
 const PALETTE = ["#2F6FDB","#2E9E44","#E0569B","#8A4FD8","#E07B22","#0E9F8E","#C2410C","#4F46E5","#B83280","#15803D"];
 
 const $ = id => document.getElementById(id);
-const street=$("street"), empty=$("empty"), foot=$("foot"), sub=$("sub"), toast=$("toast"), sheet=$("sheet");
+const street=$("street"), empty=$("empty"), sub=$("sub"), toast=$("toast"), sheet=$("sheet");
 let stops = load(), editing = -1, tt;
 
 function load(){
@@ -352,7 +359,7 @@ function color(r){
 function render(){
   street.innerHTML = "";
   const has = stops.length>0;
-  empty.hidden = has; foot.hidden = !has; sub.hidden = !has;
+  empty.hidden = has; $("shareBtn").hidden = !has; sub.hidden = !has;
   stops.forEach(([code,name,routes],i)=>{
     routes = routes||[];
     const a = document.createElement("a");
@@ -427,7 +434,7 @@ function listResults(items, more){
 }
 function hideResults(){ $("results").hidden=true; $("fCode").setAttribute("aria-expanded","false"); }
 function pickStop(code){
-  $("fCode").value=code; hideResults(); suggest();
+  $("fCode").value=code; search();
 }
 async function search(){
   const raw=$("fCode").value.trim(), q=norm(raw).replace(/\s+/g," ");
@@ -436,8 +443,10 @@ async function search(){
     await getData(); if(!DATA) return hideResults();
     if(norm($("fCode").value.trim()).replace(/[^A-Z0-9]/g,"")!==compact) return;
     const hits=Object.keys(DATA).filter(c=>c.startsWith(compact)).sort(natural);
-    if(hits.length===1 && hits[0]===compact){ hideResults(); return suggest(); }
+    const exact = hits.indexOf(compact);
+    if(exact>0){ hits.splice(exact,1); hits.unshift(compact); }
     listResults(hits.slice(0,60).map(c=>[c,DATA[c][0]]), hits.length>60? "Sigue escribiendo para ver más": hits.length?"":"No encontré ese código" );
+    if(exact>=0){ const li=$("results").firstChild; if(li) li.classList.add("on"); return suggest(); }
     $("pick").hidden=true; $("fName").placeholder="Casa, U, Trabajo…"; return;
   }
   if(q.replace(/\s/g,"").length>=3 && /[A-Z]{3}/.test(q)){            // calle

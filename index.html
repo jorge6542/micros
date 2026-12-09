@@ -253,6 +253,8 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .mapbtn{align-self:flex-start;display:flex;align-items:center;gap:6px;border:1.5px solid var(--curb);background:var(--plate);color:var(--plate-ink);border-radius:10px;padding:8px 12px 6px;font:800 13.5px var(--f-display);cursor:pointer}
 .mapbtn svg{width:16px;height:16px;color:var(--band)}
 .leaflet-container{font-family:var(--f-display)}
+.tiles{filter:saturate(.55) contrast(.95)}
+.tiles.dark{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.5)}
 
 /* tiempos de llegada */
 .tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
@@ -880,7 +882,7 @@ async function openMap(opts){
   const dark=matchMedia("(prefers-color-scheme: dark)").matches;
   if(!LMAP){
     LMAP=L.map("map",{zoomControl:false, attributionControl:true});
-    L.tileLayer(`https://{s}.basemaps.cartocdn.com/rastertiles/${dark?"dark_all":"voyager"}/{z}/{x}/{y}{r}.png`,{maxZoom:19, attribution:'© OpenStreetMap © CARTO'}).addTo(LMAP);
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, className:dark?"tiles dark":"tiles", attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(LMAP);
     layerGroup=L.layerGroup().addTo(LMAP);
   }
   layerGroup.clearLayers(); meMarker=null; meCircle=null; firstFix=opts.onFirstFix||null;

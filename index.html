@@ -579,7 +579,7 @@ async function loadTimes(){
       row.append(chip, dest, tm); box.appendChild(row);
     });
     const now = new Date();
-    $("tUpd").textContent = "Actualizado " + now.toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"});
+    $("tUpd").textContent = "Actualizado " + now.toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false});
   }catch(e){
     if(tStop && tStop[0]===code){
       $("tList").innerHTML = '<div class="tmsg">No pude obtener los tiempos. Revisa tu internet y toca Actualizar.</div>';

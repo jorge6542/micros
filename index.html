@@ -137,6 +137,14 @@ h1 span{color:var(--band)}
 
 .foot{display:flex;justify-content:center;padding-top:4px}
 
+/* micros sugeridas para el paradero */
+.pick{display:flex;flex-direction:column;gap:8px;background:var(--sky);border-radius:12px;padding:10px 12px}
+.pick .hint b{color:var(--plate-ink)}
+.pickchips{display:flex;flex-wrap:wrap;gap:8px}
+.pc{font:700 15px var(--f-code);padding:7px 11px 5px;border-radius:8px;border:2px solid var(--curb);background:var(--plate);color:var(--plate-ink);cursor:pointer}
+.pc[aria-pressed="true"]{color:#fff;border-color:transparent;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.pc:focus-visible{outline:3px solid var(--route);outline-offset:1px}
+
 /* hoja para agregar/editar */
 .sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--plate);color:var(--plate-ink);border-radius:20px 20px 0 0;
   box-shadow:0 -10px 40px rgba(0,0,0,.35)}
@@ -210,7 +218,11 @@ h1 span{color:var(--band)}
     <div class="field">
       <label for="fRoutes">Micros que te interesan</label>
       <input id="fRoutes" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="D05, 210, 418" maxlength="60">
-      <span class="hint">Sepáralas con coma. Si lo dejas vacío, el paradero se guarda igual.</span>
+      <div class="pick" id="pick" hidden>
+        <span class="hint" id="pickInfo"></span>
+        <div class="pickchips" id="pickChips"></div>
+      </div>
+      <span class="hint" id="routesHint">Sepáralas con coma. Si lo dejas vacío, el paradero se guarda igual.</span>
     </div>
     <p class="err" id="fErr" hidden></p>
     <div class="row">
@@ -301,7 +313,38 @@ function render(){
   });
 }
 
+/* micros por paradero (GTFS oficial del DTPM, archivo paraderos.json) */
+let DATA = null, dataP = null;
+function getData(){
+  if(!dataP) dataP = fetch("paraderos.json").then(r=>r.ok?r.json():null).then(d=>DATA=d).catch(()=>null);
+  return dataP;
+}
+async function suggest(){
+  const code = cleanCode($("fCode").value), box=$("pick"), chips=$("pickChips");
+  if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)){ box.hidden=true; return; }
+  await getData();
+  if(cleanCode($("fCode").value)!==code) return;
+  const hit = DATA && DATA[code];
+  if(!hit){ box.hidden = !DATA; $("pickInfo").innerHTML = "No encontré ese paradero. Revisa el código o escribe las micros a mano."; chips.innerHTML=""; return; }
+  const [stopName, routes] = hit;
+  $("pickInfo").innerHTML = "<b></b> Toca las micros que tomas ahí:";
+  $("pickInfo").querySelector("b").textContent = stopName + ".";
+  if(!$("fName").value.trim() && editing<0) $("fName").placeholder = stopName.slice(0,28);
+  chips.innerHTML = "";
+  const chosen = new Set(cleanRoutes($("fRoutes").value));
+  routes.forEach(r=>{
+    const b=document.createElement("button"); b.type="button"; b.className="pc"; b.textContent=r;
+    const paint=()=>{ const on=chosen.has(r); b.setAttribute("aria-pressed",on); b.style.background=on?color(r):""; b.style.color=on&&DARK_TEXT.has(r)?"#1C1500":""; };
+    b.onclick=()=>{ chosen.has(r)?chosen.delete(r):chosen.add(r); $("fRoutes").value=[...chosen].join(", "); paint(); };
+    paint(); chips.appendChild(b);
+  });
+  box.hidden=false;
+}
+let sugT;
+document.addEventListener("input", e=>{ if(e.target.id==="fCode"){ clearTimeout(sugT); sugT=setTimeout(suggest,250);} });
+
 function openForm(i){
+  $("pick").hidden = true; $("fName").placeholder = "Casa, U, Trabajo…";
   editing = i;
   $("form").hidden=false; $("importForm").hidden=true;
   const s = i>=0 ? stops[i] : ["","",[]];
@@ -310,7 +353,8 @@ function openForm(i){
   $("fErr").hidden = true; $("delZone").hidden = i<0; $("delBtn").hidden=false; $("delConfirm").hidden=true;
   $("toImport").hidden = i>=0;
   if(!sheet.open) sheet.showModal();
-  if(i<0) setTimeout(()=>$("fCode").focus(),50);
+  if(i<0) setTimeout(()=>$("fCode").focus(),50); else suggest();
+  getData();
 }
 function openImport(){
   $("form").hidden=true; $("importForm").hidden=false; $("fImport").value=""; $("iErr").hidden=true;
@@ -328,7 +372,7 @@ sheet.addEventListener("click", e=>{ if(e.target===sheet) sheet.close(); });
 
 $("form").addEventListener("submit", e=>{
   e.preventDefault();
-  const code = cleanCode($("fCode").value), name = $("fName").value.trim().slice(0,28), routes = cleanRoutes($("fRoutes").value);
+  const code = cleanCode($("fCode").value), name = ($("fName").value.trim() || (DATA&&DATA[code]?DATA[code][0]:"")).slice(0,28), routes = cleanRoutes($("fRoutes").value);
   const err = m=>{ $("fErr").textContent=m; $("fErr").hidden=false; };
   if(!/^[A-Z]{1,3}\d{1,5}$/.test(code)) return err("Escribe el código como sale en el letrero: letras y números, por ejemplo PA433.");
   const dup = stops.findIndex(s=>s[0]===code);

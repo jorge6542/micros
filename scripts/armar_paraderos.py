@@ -30,7 +30,8 @@ viaje = {t["trip_id"]: rutas[t["route_id"]] for t in leer(z, "trips.txt") if t["
 paradas = {}
 for s in leer(z, "stops.txt"):
     cod = (s.get("stop_code") or s["stop_id"]).strip().upper()
-    paradas[s["stop_id"]] = (cod, s.get("stop_name", "").strip())
+    nombre = re.sub(r"^[A-Z]{1,3}\d{1,5}\s*-\s*", "", s.get("stop_name", "").strip())
+    paradas[s["stop_id"]] = (cod, nombre)
 
 micros = {}
 for st in leer(z, "stop_times.txt"):

@@ -35,9 +35,21 @@ async function currentUser(request, env) {
   if (!email) return null;
   const u = await getUser(env, email);
   if (!u || u.status !== "ok") return null;
+  // una sesión a la vez (salvo el administrador): si la cuenta se abrió en otro dispositivo, esta sesión queda cerrada
+  if (!isAdmin(env, email) && u.session && u.session !== token) return { kicked: true };
   return { ...u, token };
 }
-const publicUser = (env, u) => ({ name: u.name, email: u.email, status: u.status, admin: isAdmin(env, u.email), created: u.created });
+const planOf = (env, u) => isAdmin(env, u.email) ? "premium" : (u.plan === "premium" ? "premium" : "basico");
+const publicUser = (env, u) => ({ name: u.name, email: u.email, status: u.status, admin: isAdmin(env, u.email), plan: planOf(env, u), created: u.created });
+async function newSession(env, u) {
+  const token = randomToken();
+  await env.USERS.put("sess:" + token, u.email, { expirationTtl: SESSION_DAYS * 86400 });
+  if (!isAdmin(env, u.email)) {
+    if (u.session) await env.USERS.delete("sess:" + u.session);
+    u.session = token; await putUser(env, u);
+  }
+  return token;
+}
 
 // --- tiempos de llegada (página "¿Cuándo llega?" de RED) ---
 let redToken = null, redTokenAt = 0;
@@ -98,8 +110,7 @@ export async function onRequest(context) {
       const u = { name, email, salt, hash, status: isAdmin(env, email) ? "ok" : "pendiente", created: Date.now() };
       await putUser(env, u);
       if (u.status !== "ok") return json({ estado: "pendiente" });
-      const token = randomToken();
-      await env.USERS.put("sess:" + token, email, { expirationTtl: SESSION_DAYS * 86400 });
+      const token = await newSession(env, u);
       return json({ estado: "ok", token, user: publicUser(env, u) });
     }
     if (path === "entrar" && method === "POST") {
@@ -109,12 +120,12 @@ export async function onRequest(context) {
       if (!u || !sameText(check.hash, u.hash)) return json({ error: "datos", mensaje: "Correo o contraseña incorrectos." }, 401);
       if (u.status === "pendiente") return json({ estado: "pendiente" }, 403);
       if (u.status !== "ok") return json({ estado: "bloqueado", mensaje: "Tu cuenta no tiene acceso a la app." }, 403);
-      const token = randomToken();
-      await env.USERS.put("sess:" + token, email, { expirationTtl: SESSION_DAYS * 86400 });
+      const token = await newSession(env, u);
       return json({ estado: "ok", token, user: publicUser(env, u) });
     }
 
     const me = await currentUser(request, env);
+    if (me && me.kicked) return json({ error: "otro", mensaje: "Tu cuenta se abrió en otro dispositivo." }, 401);
     if (!me) return json({ error: "sesion", mensaje: "Inicia sesión para usar la app." }, 401);
 
     if (path === "yo") return json({ user: publicUser(env, me) });
@@ -129,6 +140,13 @@ export async function onRequest(context) {
           for (const k of page.keys) { const u = await getUser(env, k.name.slice(5)); if (u) out.push(publicUser(env, u)); } } while (cursor);
         out.sort((a, b) => (b.created || 0) - (a.created || 0));
         return json({ usuarios: out });
+      }
+      if (path === "admin/plan" && method === "POST") {
+        const email = cleanEmail(body.email), plan = body.plan === "premium" ? "premium" : "basico";
+        const u = await getUser(env, email);
+        if (!u) return json({ error: "noexiste" }, 404);
+        u.plan = plan; await putUser(env, u);
+        return json({ ok: true });
       }
       if (path === "admin/estado" && method === "POST") {
         const email = cleanEmail(body.email), estado = body.estado;
@@ -155,6 +173,7 @@ export async function onRequest(context) {
       return json(await buscar(q));
     }
     if (path === "viaje") {
+      if (planOf(env, me) !== "premium") return json({ error: "premium", mensaje: "Esta función es Premium." }, 403);
       const r = await fetch(OTP + url.search, { headers: { "User-Agent": UA } });
       return new Response(await r.text(), { status: r.status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
     }

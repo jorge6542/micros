@@ -45,7 +45,7 @@ body{background:linear-gradient(180deg,var(--sky) 0%,var(--sky2) 100%);color:var
 header{display:flex;flex-direction:column;gap:10px}
 .brand{display:flex;align-items:center;gap:12px}
 .busmark{width:46px;height:34px;flex:none;position:relative}
-h1{margin:0;font-weight:900;font-size:clamp(28px,8vw,44px);line-height:.95;letter-spacing:-.02em;text-wrap:balance}
+h1{margin:0;white-space:nowrap;font-weight:900;font-size:clamp(22px,6vw,44px);line-height:.95;letter-spacing:-.02em}
 h1 span{color:var(--band)}
 .sub{margin:0;color:var(--muted);font-size:15px;max-width:52ch}
 
@@ -118,7 +118,7 @@ h1 span{color:var(--band)}
 .add:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .add span{margin-top:3px}
 
-.topbtns{display:flex;gap:10px;align-items:center;flex:none}
+.topbtns{display:flex;gap:8px;align-items:center;flex:none}
 .share{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--curb);background:var(--plate);color:var(--ink);display:grid;place-items:center;cursor:pointer;padding:0}
 .share svg{width:22px;height:22px}
 .share:active{transform:scale(.92)}
@@ -303,6 +303,32 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .ubtn.no{background:transparent;color:var(--band);border:1.5px solid var(--band)}
 .uempty{color:var(--muted);font-size:13.5px;padding:2px 2px 6px}
 
+@media (max-width:400px){.add,.share{width:40px;height:40px}.add{font-size:26px}.brand{gap:8px}.topbtns{gap:6px}}
+/* premium */
+body.basic [data-pro]{position:relative}
+body.basic [data-pro] > :not(.lockb){filter:grayscale(.85) brightness(.8);opacity:.85}
+body.basic [data-pro]::after{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(19,32,43,.16);pointer-events:none}
+body.basic .lost{background:linear-gradient(135deg,#CFC6AE,#B8AE93);box-shadow:none}
+body.basic .lost::after{background:rgba(19,32,43,.12);right:0;top:0;width:auto;height:auto;inset:0;border-radius:18px}
+.lockb{display:none}
+body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
+.lockb{position:absolute;top:-7px;right:-7px;z-index:2;align-items:center;gap:3px;background:linear-gradient(135deg,#FFD86B,#E0A800);color:#3A2A00;border-radius:999px;padding:3px 7px 2px 5px;font:900 10px/1 var(--f-display);letter-spacing:.06em;box-shadow:0 3px 8px rgba(0,0,0,.3);filter:none}
+.lockb svg{width:11px;height:11px}
+.lost .lockb{top:8px;right:54px}
+.probadge{display:inline-block;background:linear-gradient(135deg,#FFD86B,#E0A800);color:#3A2A00;font:900 13px var(--f-display);letter-spacing:.1em;padding:6px 12px 4px;border-radius:999px}
+.prohead{display:flex;justify-content:space-between;align-items:center}
+.prolist{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.prolist li{background:var(--sky);border-radius:10px;padding:10px 12px;font-size:14px;color:var(--muted)}
+.prolist li b{color:var(--plate-ink)}
+.plan{display:inline-block;margin-left:6px;font:900 10.5px var(--f-display);letter-spacing:.08em;padding:3px 8px 2px;border-radius:999px;vertical-align:middle}
+.plan.premium{background:linear-gradient(135deg,#FFD86B,#E0A800);color:#3A2A00}
+.plan.basico{background:var(--curb);color:var(--ink)}
+.seg{display:flex;border:1.5px solid var(--curb);border-radius:9px;overflow:hidden}
+.seg button{border:0;background:transparent;color:var(--muted);font:800 12px var(--f-display);padding:7px 9px 5px;cursor:pointer}
+.seg button.on{background:var(--ink);color:var(--sky)}
+.seg button.on.gold{background:linear-gradient(135deg,#FFD86B,#E0A800);color:#3A2A00}
+.urow{flex-wrap:wrap}
+
 /* tiempos de llegada */
 .tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
 .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -364,11 +390,11 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
       </div>
       <div class="topbtns">
         <button class="share acct" id="acctBtn" type="button" aria-label="Mi cuenta" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="abadge" id="abadge" hidden></span></button>
-        <button class="share" id="shareBtn" type="button" aria-label="Compartir mis paraderos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button class="share" id="shareBtn" data-pro="Compartir paraderos" type="button" aria-label="Compartir mis paraderos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
         <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
       </div>
     </div>
-    <button class="lost" id="lostBtn" type="button">
+    <button class="lost" id="lostBtn" data-pro="Estoy perdido" type="button">
       <svg class="lroute" viewBox="0 0 64 40" aria-hidden="true">
         <path class="ldash" d="M8 30 C 20 30, 22 12, 34 12 S 48 22, 54 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 5"/>
         <circle cx="8" cy="30" r="5" fill="#1e88e5" stroke="#fff" stroke-width="2"/>
@@ -410,7 +436,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
       <label for="fCode">Paradero</label>
       <div class="searchrow">
         <input id="fCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Código o calle" maxlength="40" required role="combobox" aria-expanded="false" aria-controls="results">
-        <button class="near" id="nearBtn" type="button" aria-label="Paraderos cerca de mí"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.6 6-10a6 6 0 1 0-12 0c0 4.4 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="8" r="2.2" fill="currentColor"/></svg><span>Cerca</span></button>
+        <button class="near" id="nearBtn" data-pro="Paraderos cerca de mí" type="button" aria-label="Paraderos cerca de mí"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.6 6-10a6 6 0 1 0-12 0c0 4.4 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="8" r="2.2" fill="currentColor"/></svg><span>Cerca</span></button>
       </div>
       <ul class="results" id="results" role="listbox" hidden></ul>
     </div>
@@ -512,7 +538,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
     </div>
     <div class="tlist" id="tList" aria-live="polite"></div>
     <div class="tfoot">
-      <div class="tleft"><button class="linkbtn wherebtn" id="tWhere" type="button">¿Cómo llego al paradero?</button><span class="tupd" id="tUpd"></span></div>
+      <div class="tleft"><button class="linkbtn wherebtn" id="tWhere" data-pro="Mapa en vivo" type="button">¿Cómo llego al paradero?</button><span class="tupd" id="tUpd"></span></div>
       <button class="btn primary tref" id="tRef" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.7h-3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actualizar</span></button>
     </div>
   </div>
@@ -576,6 +602,22 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
   </div>
 </dialog>
 
+<dialog class="sheet" id="pro">
+  <div class="tsheet">
+    <div class="prohead"><span class="probadge">PRO</span><button class="tclose" id="proClose" type="button" aria-label="Cerrar">×</button></div>
+    <h3 class="trip-t" id="proTitle">Función Premium</h3>
+    <p class="amsg">Tu cuenta tiene el plan <b>Básico</b>. Para usar esto, pídele a Jorge que te cambie a <b>Premium</b>.</p>
+    <ul class="prolist">
+      <li><b>Estoy perdido</b> · qué micro tomar para llegar a cualquier lado</li>
+      <li><b>Mapa en vivo</b> · tu ubicación, el paradero y el camino</li>
+      <li><b>Paraderos sin límite</b> · el plan Básico guarda hasta 3</li>
+      <li><b>Tiempos automáticos</b> · se actualizan solos cada 30 segundos</li>
+      <li><b>Cerca de mí, ordenar y compartir</b> tus paraderos</li>
+    </ul>
+    <button class="btn primary" id="proOk" type="button">Entendido</button>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -591,7 +633,11 @@ let TOKEN=null; try{ TOKEN=localStorage.getItem(TKEY); }catch(e){}
 let ME=null;
 function afetch(url, opts={}){
   const headers={...(opts.headers||{})}; if(TOKEN) headers.Authorization="Bearer "+TOKEN;
-  return fetch(url,{cache:"no-store",...opts,headers}).then(r=>{ if(r.status===401 && !/\/api\/(entrar|registro)/.test(url)) showAuth("login"); return r; });
+  return fetch(url,{cache:"no-store",...opts,headers}).then(r=>{
+    if(r.status===401 && !/\/api\/(entrar|registro)/.test(url)){
+      r.clone().json().then(d=>{ if(d.error==="otro"){ $("lErr").textContent="Tu cuenta se abrió en otro dispositivo, así que aquí se cerró la sesión."; $("lErr").hidden=false; } }).catch(()=>{});
+      showAuth("login"); }
+    return r; });
 }
 const street=$("street"), empty=$("empty"), sub=$("sub"), toast=$("toast"), sheet=$("sheet");
 let stops = load(), editing = -1, tt;
@@ -611,7 +657,7 @@ function color(r){
 function render(){
   street.innerHTML = "";
   const has = stops.length>0;
-  empty.hidden = has; $("shareBtn").hidden = !has; $("mine").hidden = !has; $("mcount").textContent = stops.length;
+  empty.hidden = has; $("shareBtn").hidden = !has; $("mine").hidden = !has; $("mcount").textContent = (ME && !isPro()) ? stops.length+"/"+BASIC_LIMIT : stops.length;
   stops.forEach(([code,name,routes],i)=>{
     routes = routes||[];
     const a = document.createElement("a");
@@ -738,6 +784,7 @@ $("nearBtn").onclick = async ()=>{
   const HOLD=450;
   function cardAt(x,y){ const el=document.elementFromPoint(x,y); return el && el.closest(".stop"); }
   function begin(card){
+    if(ME && !isPro()){ showPro("Ordenar paraderos"); return; }
     drag=card; card.classList.add("lift"); document.body.classList.add("sorting");
     if(navigator.vibrate) try{navigator.vibrate(15);}catch(e){}
   }
@@ -965,7 +1012,7 @@ function renderTrip(from,to,its){
     const nT=transit.length;
     head.querySelector(".imeta").textContent=`${nT===1?"Directo":nT-1+(nT===2?" transbordo":" transbordos")} · ${walkMin} min caminando`;
     const steps=document.createElement("div"); steps.className="tl"; steps.hidden=true;
-    const mb=document.createElement("button"); mb.type="button"; mb.className="mapbtn";
+    const mb=document.createElement("button"); mb.type="button"; mb.className="mapbtn"; mb.dataset.pro="Mapa en vivo";
     mb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Ver en el mapa</span>';
     mb.onclick=()=>itinMap(it); steps.appendChild(mb);
     let loaded=false;
@@ -1129,7 +1176,7 @@ function openTimes(i){
   $("tUpd").textContent = "";
   if(!times.open) times.showModal();
   loadTimes();
-  clearInterval(tTimer); tTimer = setInterval(loadTimes, 30000);
+  clearInterval(tTimer); tTimer = isPro() ? setInterval(loadTimes, 30000) : null;
 }
 async function loadTimes(){
   if(!tStop || tBusy) return;
@@ -1186,6 +1233,7 @@ times.addEventListener("close", ()=>{ clearInterval(tTimer); tTimer=null; tStop=
 document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && tStop) loadTimes(); });
 
 function openForm(i){
+  if(i<0 && ME && !isPro() && stops.length>=BASIC_LIMIT){ showPro("Guardar más de "+BASIC_LIMIT+" paraderos"); return; }
   $("pick").hidden = true; hideResults(); $("fName").placeholder = "Casa, U, Trabajo…";
   editing = i;
   $("form").hidden=false; $("importForm").hidden=true;
@@ -1280,6 +1328,24 @@ function show(html){
 }
 render();
 
+/* ---------- premium ---------- */
+const LOCK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
+const BASIC_LIMIT=3;
+function isPro(){ return !!(ME && (ME.admin || ME.plan==="premium")); }
+function applyPlan(){
+  document.body.classList.toggle("basic", !!ME && !isPro());
+  document.querySelectorAll("[data-pro]").forEach(el=>{ if(!el.querySelector(".lockb")) el.insertAdjacentHTML("beforeend",'<span class="lockb">'+LOCK_SVG+'PRO</span>'); });
+  render();
+}
+function showPro(feature){ $("proTitle").textContent = feature ? feature+" es Premium" : "Función Premium"; if(!$("pro").open) $("pro").showModal(); }
+$("proOk").onclick=()=>$("pro").close(); $("proClose").onclick=()=>$("pro").close();
+$("pro").addEventListener("click", e=>{ if(e.target===$("pro")) $("pro").close(); });
+document.addEventListener("click", e=>{
+  const el=e.target.closest && e.target.closest("[data-pro]");
+  if(el && ME && !isPro()){ e.preventDefault(); e.stopImmediatePropagation(); showPro(el.dataset.pro); }
+}, true);
+new MutationObserver(()=>{ if(ME && !isPro()) document.querySelectorAll("[data-pro]:not(:has(.lockb))").forEach(el=>el.insertAdjacentHTML("beforeend",'<span class="lockb">'+LOCK_SVG+'PRO</span>')); }).observe(document.body,{childList:true,subtree:true});
+
 /* ---------- cuentas: pantallas ---------- */
 function showAuth(which){
   $("auth").hidden=false; document.body.style.overflow="hidden";
@@ -1289,7 +1355,7 @@ function showAuth(which){
 function hideAuth(){ $("auth").hidden=true; document.body.style.overflow=""; }
 function setSession(token,user){ TOKEN=token; ME=user; try{ localStorage.setItem(TKEY,token); }catch(e){} afterLogin(); }
 function afterLogin(){
-  hideAuth(); $("acctBtn").hidden=false;
+  hideAuth(); $("acctBtn").hidden=false; applyPlan();
   if(ME && ME.admin) refreshPending();
 }
 async function postJSON(url,data){ const r=await afetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}); let d={}; try{ d=await r.json(); }catch(e){} return {r,d}; }
@@ -1320,6 +1386,7 @@ $("regForm").addEventListener("submit", async e=>{
 /* ---------- mi cuenta / administración ---------- */
 const acct=$("acct");
 $("acctBtn").onclick=()=>{ if(!ME) return; $("acName").textContent=ME.name; $("acEmail").textContent=ME.email+(ME.admin?" · administrador":"");
+  $("acName").insertAdjacentHTML("beforeend", isPro()?'<span class="plan premium">PREMIUM</span>':'<span class="plan basico">BÁSICO</span>');
   $("adminBox").hidden=!ME.admin; if(ME.admin) loadUsers(); acct.showModal(); };
 $("acClose").onclick=()=>acct.close();
 acct.addEventListener("click", e=>{ if(e.target===acct) acct.close(); });
@@ -1331,6 +1398,14 @@ async function refreshPending(){
 function userRow(u, actions){
   const row=document.createElement("div"); row.className="urow";
   row.innerHTML='<div class="ui"><b></b><small></small></div>'; row.querySelector("b").textContent=u.name+(u.admin?" (tú)":""); row.querySelector("small").textContent=u.email;
+  if(u.status==="ok" && !u.admin){
+    const seg=document.createElement("div"); seg.className="seg";
+    [["basico","Básico"],["premium","Premium"]].forEach(([v,l])=>{ const b=document.createElement("button"); b.type="button"; b.textContent=l;
+      b.className=(u.plan===v?"on":"")+(v==="premium"?" gold":"");
+      b.onclick=async ()=>{ if(u.plan===v) return; await postJSON("/api/admin/plan",{email:u.email,plan:v}); show(`${u.name} ahora tiene ${l}`); loadUsers(); };
+      seg.appendChild(b); });
+    row.appendChild(seg);
+  }
   actions.forEach(([label,cls,estado])=>{ const b=document.createElement("button"); b.type="button"; b.className="ubtn "+cls; b.textContent=label;
     b.onclick=async ()=>{ b.disabled=true; await postJSON("/api/admin/estado",{email:u.email,estado}); loadUsers(); show(estado==="ok"?`${u.name} ya puede usar la app`:estado==="borrar"?"Solicitud rechazada":`${u.name} ya no tiene acceso`); };
     row.appendChild(b); });

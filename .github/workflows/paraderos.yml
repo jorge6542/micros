@@ -1,0 +1,23 @@
+name: Actualizar paraderos
+on:
+  workflow_dispatch:
+  push:
+    paths: ["scripts/armar_paraderos.py", ".github/workflows/paraderos.yml"]
+  schedule:
+    - cron: "17 9 1 * *"   # el día 1 de cada mes
+permissions:
+  contents: write
+jobs:
+  armar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: python scripts/armar_paraderos.py
+      - name: Guardar si cambió
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add paraderos.json
+          git diff --cached --quiet || (git commit -m "Actualizar paraderos desde GTFS DTPM" && git push)

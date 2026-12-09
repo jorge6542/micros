@@ -694,10 +694,10 @@ async function geoSearch(q){
   const [red, osm, osm2] = await Promise.all([
     fetch(API+"?q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({})),
     ph(q),
-    num && street.length>=3 ? ph(street) : Promise.resolve({})
+    ph(norm(street).split(/\s+/).filter(w=>!STOPW.has(w)).join(" ").toLowerCase() || street)
   ]);
   const seen=new Set(), list=[];
-  const add=(nombre, extra, lat, lon)=>{ if(lat==null||!nombre) return; const k=norm(nombre); if(seen.has(k)) return; seen.add(k); list.push({nombre, extra, lat, lon}); };
+  const add=(nombre, extra, lat, lon)=>{ if(lat==null||!nombre) return; const k=norm(nombre)+"|"+norm((extra||"").split(",").pop().replace(/^metro\s*·\s*/i,"").trim()); if(seen.has(k)) return; seen.add(k); list.push({nombre, extra, lat, lon}); };
   const fromOsm=f=>{ const p=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c) return;
     const nombre = p.housenumber ? `${p.street||p.name} ${p.housenumber}` : (p.name||p.street);
     add(nombre, p.district||p.locality||p.city||"", c[1], c[0]); };

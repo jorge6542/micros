@@ -167,6 +167,32 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .pc[aria-pressed="true"]{color:#fff;border-color:transparent;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .pc:focus-visible{outline:3px solid var(--route);outline-offset:1px}
 
+/* tiempos de llegada */
+.tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
+.thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.tcode{font:700 28px/1 var(--f-code);letter-spacing:.02em}
+.tname{color:var(--muted);font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;margin-top:4px}
+.tclose{border:0;background:var(--sky);color:var(--plate-ink);width:36px;height:36px;border-radius:50%;font:400 24px/1 var(--f-display);cursor:pointer;flex:none}
+.tlist{display:flex;flex-direction:column;gap:10px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:90px}
+.trow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:var(--sky);border-radius:12px;padding:12px}
+.trow .chip{font-size:15px;padding:6px 10px 4px;min-width:3.2em;text-align:center}
+.tdest{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdest b{display:block;color:var(--plate-ink);font-size:14px}
+.ttime{text-align:right;font-variant-numeric:tabular-nums}
+.t1{font:900 20px/1.1 var(--f-display);white-space:nowrap}
+.t1.now{color:var(--band)}
+.t2{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.tnone{font-size:14px;color:var(--muted);font-weight:700}
+.tmsg{color:var(--muted);text-align:center;padding:22px 8px;font-size:15px;line-height:1.4}
+.tfoot{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.tupd{font-size:13px;color:var(--muted)}
+.tref{display:flex;align-items:center;gap:8px}
+.tref svg{width:18px;height:18px}
+.tref.spin svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.skel{height:62px;border-radius:12px;background:linear-gradient(90deg,var(--sky) 0%,var(--plate) 50%,var(--sky) 100%);background-size:200% 100%;animation:sk 1.2s ease-in-out infinite}
+@keyframes sk{from{background-position:100% 0}to{background-position:-100% 0}}
+
 /* hoja para agregar/editar */
 .sheet{border:0;padding:0;margin:auto auto 0;width:100%;max-width:520px;background:var(--plate);color:var(--plate-ink);border-radius:20px 20px 0 0;
   box-shadow:0 -10px 40px rgba(0,0,0,.35)}
@@ -282,10 +308,26 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
   </form>
 </dialog>
 
+<dialog class="sheet" id="times">
+  <div class="tsheet">
+    <div class="thead">
+      <div>
+        <div class="tcode" id="tCode"></div>
+        <div class="tname" id="tName"></div>
+      </div>
+      <button class="tclose" id="tClose" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <div class="tlist" id="tList" aria-live="polite"></div>
+    <div class="tfoot">
+      <span class="tupd" id="tUpd"></span>
+      <button class="btn primary tref" id="tRef" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3.5v3.7h-3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Actualizar</span></button>
+    </div>
+  </div>
+</dialog>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
-const RED_URL = "https://www.red.cl/planifica-tu-viaje/cuando-llega/?codsimt=";
 const KEY = "ylamicro.paraderos";
 const COLORS = {D05:"#F5B700","418":"#2E9E44","425":"#E0569B","429":"#8A4FD8","210":"#2F6FDB","210V":"#5BC4F0"};
 const DARK_TEXT = new Set(["D05","210V"]);
@@ -314,9 +356,9 @@ function render(){
   stops.forEach(([code,name,routes],i)=>{
     routes = routes||[];
     const a = document.createElement("a");
-    a.className = "stop"; a.dataset.code = code; a.href = RED_URL + code; a.target = "_blank"; a.rel = "noopener";
+    a.className = "stop"; a.dataset.code = code; a.href = "#"; a.setAttribute("role","button");
     a.style.setProperty("--i", i);
-    a.setAttribute("aria-label", `Paradero ${code}${name?", "+name:""}. Ver en cuánto llega en RED`);
+    a.setAttribute("aria-label", `Paradero ${code}${name?", "+name:""}. Ver en cuánto llega`);
     a.innerHTML = `<div class="plate">
         <div class="band"><span>Paradero</span><button class="edit" type="button" aria-label="Editar paradero ${code}"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.5 2.5l2 2-8 8-2.7.7.7-2.7z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button></div>
         <div class="code"></div><div class="name"></div><div class="rts"></div>
@@ -331,9 +373,10 @@ function render(){
       rts.appendChild(s);
     });
     a.querySelector(".edit").addEventListener("click", e=>{ e.preventDefault(); e.stopPropagation(); openForm(i); });
-    a.addEventListener("click", ()=>{
-      show(`Abriendo <code>${code}</code> en RED…`);
+    a.addEventListener("click", e=>{
+      e.preventDefault();
       a.classList.remove("go"); void a.offsetWidth; a.classList.add("go");
+      openTimes(i);
     });
     street.appendChild(a);
   });
@@ -477,6 +520,81 @@ $("nearBtn").onclick = async ()=>{
   street.addEventListener("contextmenu", e=>{ if(e.target.closest(".stop")) e.preventDefault(); });
   street.addEventListener("dragstart", e=>e.preventDefault());
 })();
+
+/* tiempos de llegada dentro de la app */
+const API = "https://hello-world-aged-king-3aa9.jorgeivan2004.workers.dev/";
+const times = $("times");
+let tStop = null, tTimer = null, tBusy = false;
+function fmtTime(t){
+  if(!t) return "";
+  const m = t.match(/entre\s+(\d+)\s+y\s+(\d+)\s*min/i);
+  if(m) return `${m[1]}–${m[2]} min`;
+  return t.replace(/^menos de/i,"< ").replace(/\s+/g," ").trim();
+}
+function fmtDist(m){ return m==null ? "" : m<1000 ? `a ${Math.round(m/10)*10} m` : `a ${(m/1000).toFixed(1).replace(".",",")} km`; }
+function openTimes(i){
+  tStop = stops[i];
+  $("tCode").textContent = tStop[0];
+  $("tName").textContent = tStop[1] || "";
+  $("tList").innerHTML = '<div class="skel"></div><div class="skel"></div>';
+  $("tUpd").textContent = "";
+  if(!times.open) times.showModal();
+  loadTimes();
+  clearInterval(tTimer); tTimer = setInterval(loadTimes, 30000);
+}
+async function loadTimes(){
+  if(!tStop || tBusy) return;
+  tBusy = true; $("tRef").classList.add("spin");
+  const code = tStop[0], mine = tStop[2] || [];
+  try{
+    const r = await fetch(API + "?p=" + code, {cache:"no-store"});
+    const d = await r.json();
+    if(!r.ok || d.error) throw 0;
+    if(!tStop || tStop[0]!==code) return;
+    let list = d.servicios || [];
+    if(mine.length) list = list.filter(s=>mine.includes(String(s.micro).toUpperCase()));
+    const box = $("tList"); box.innerHTML = "";
+    if(!list.length){
+      box.innerHTML = '<div class="tmsg"></div>';
+      box.firstChild.textContent = mine.length ? "Por ahora no vienen tus micros a este paradero." : "Por ahora no hay micros informadas en este paradero.";
+    }
+    list.forEach(s=>{
+      const row = document.createElement("div"); row.className = "trow";
+      const chip = document.createElement("span"); chip.className = "chip auto"; chip.textContent = s.micro;
+      const mic = String(s.micro).toUpperCase();
+      chip.style.background = COLORS[mic] || s.color || color(mic); if(DARK_TEXT.has(mic)) chip.style.color = "#1C1500";
+      const dest = document.createElement("div"); dest.className = "tdest";
+      dest.innerHTML = "<b></b><span></span>";
+      dest.querySelector("b").textContent = s.destino ? "Hacia " + s.destino.replace(/\b\w/g,c=>c.toUpperCase()) : "";
+      const b1 = s.buses && s.buses[0], b2 = s.buses && s.buses[1];
+      dest.querySelector("span").textContent = b1 ? fmtDist(b1.metros) : "";
+      const tm = document.createElement("div"); tm.className = "ttime";
+      if(b1){
+        const t1 = document.createElement("div"); t1.className = "t1" + (/llegando/i.test(b1.tiempo)?" now":""); t1.textContent = fmtTime(b1.tiempo);
+        tm.appendChild(t1);
+        if(b2){ const t2=document.createElement("div"); t2.className="t2"; t2.textContent = "Siguiente: " + fmtTime(b2.tiempo); tm.appendChild(t2); }
+      } else {
+        const n = document.createElement("div"); n.className="tnone"; n.textContent = "Sin buses"; tm.appendChild(n);
+      }
+      row.append(chip, dest, tm); box.appendChild(row);
+    });
+    const now = new Date();
+    $("tUpd").textContent = "Actualizado " + now.toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit"});
+  }catch(e){
+    if(tStop && tStop[0]===code){
+      $("tList").innerHTML = '<div class="tmsg">No pude obtener los tiempos. Revisa tu internet y toca Actualizar.</div>';
+      $("tUpd").textContent = "";
+    }
+  }finally{
+    tBusy = false; $("tRef").classList.remove("spin");
+  }
+}
+function closeTimes(){ clearInterval(tTimer); tTimer=null; tStop=null; if(times.open) times.close(); }
+$("tRef").onclick = loadTimes;
+$("tClose").onclick = closeTimes;
+times.addEventListener("click", e=>{ if(e.target===times) closeTimes(); });
+times.addEventListener("close", ()=>{ clearInterval(tTimer); tTimer=null; tStop=null; });
+document.addEventListener("visibilitychange", ()=>{ if(!document.hidden && tStop) loadTimes(); });
 
 function openForm(i){
   $("pick").hidden = true; hideResults(); $("fName").placeholder = "Casa, U, Trabajo…";

@@ -174,6 +174,42 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .pc[aria-pressed="true"]{color:#fff;border-color:transparent;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 .pc:focus-visible{outline:3px solid var(--route);outline-offset:1px}
 
+/* estoy perdido */
+.lost{display:flex;align-items:center;gap:10px;width:100%;border:0;border-radius:14px;padding:12px 14px;background:var(--ink);color:var(--sky);cursor:pointer;text-align:left;font:800 16px var(--f-display)}
+.lost svg{width:24px;height:24px;flex:none;color:var(--route)}
+.lost small{margin-left:auto;font:600 13px var(--f-display);opacity:.75}
+.lost:active{transform:scale(.98)}
+.lost:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.sheet.tall .tsheet{max-height:88vh;overflow-y:auto}
+#tSug .rc{font:700 14px var(--f-display)}
+#tSug .rn{font-size:12.5px}
+.tripform{display:flex;flex-direction:column;gap:12px}
+.back{align-self:flex-start;padding:0}
+.tripres{display:flex;flex-direction:column;gap:12px}
+.tsum{font-size:14px;color:var(--muted)}
+.tsum b{color:var(--plate-ink)}
+.itins{display:flex;flex-direction:column;gap:10px}
+.itin{background:var(--sky);border-radius:14px;overflow:hidden}
+.ihead{display:flex;flex-direction:column;gap:8px;width:100%;border:0;background:none;color:inherit;text-align:left;padding:12px;cursor:pointer;font:inherit}
+.itop{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.idur{font:900 22px var(--f-display)}
+.ihrs{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.iseq{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
+.iseq .chip{font-size:13px;padding:4px 8px 2px}
+.iseq .walk{width:16px;height:16px;color:var(--muted)}
+.iseq .arr{color:var(--muted);font-size:12px}
+.steps{display:flex;flex-direction:column;gap:0;padding:0 12px 12px}
+.step{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:8px 0;border-top:1px solid var(--curb)}
+.step .ico{display:grid;place-items:start center;padding-top:2px}
+.step .ico svg{width:20px;height:20px;color:var(--muted)}
+.step .ico .chip{font-size:12px;padding:3px 5px 1px}
+.step p{margin:0;font-size:14px;line-height:1.4}
+.step .sm{font-size:12.5px;color:var(--muted)}
+.step .eta{margin-top:6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.etabtn{border:1.5px solid var(--curb);background:var(--plate);color:var(--plate-ink);border-radius:8px;padding:6px 10px 4px;font:800 13px var(--f-display);cursor:pointer}
+.etaval{font:900 15px var(--f-display)}
+.etaval.now{color:var(--band)}
+
 /* tiempos de llegada */
 .tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
 .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -238,6 +274,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
         <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
       </div>
     </div>
+    <button class="lost" id="lostBtn" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 8.5l-2 5-5 2 2-5z" fill="currentColor"/></svg><span>Estoy perdido</span><small>¿Qué micro tomo?</small></button>
     <p class="sub" id="sub">Toca un paradero para ver en cuánto llega. Mantén apretado para moverlo.</p>
   </header>
 
@@ -313,6 +350,33 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
       <button class="btn primary" type="submit">Agregar</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="sheet tall" id="trip">
+  <div class="tsheet">
+    <div class="thead">
+      <div><div class="tcode trip-t">¿Cómo llego?</div></div>
+      <button class="tclose" id="tripClose" type="button" aria-label="Cerrar">×</button>
+    </div>
+    <form id="tripForm" class="tripform" novalidate autocomplete="off">
+      <div class="field">
+        <label for="tFrom">Desde</label>
+        <input id="tFrom" placeholder="Mi ubicación" spellcheck="false">
+      </div>
+      <div class="field">
+        <label for="tTo">Hasta</label>
+        <input id="tTo" placeholder="Dirección, lugar o paradero" spellcheck="false">
+      </div>
+      <ul class="results" id="tSug" role="listbox" hidden></ul>
+      <p class="err" id="tErr" hidden></p>
+      <button class="btn primary" type="submit" id="tGo">Buscar viaje</button>
+    </form>
+    <div class="tripres" id="tripRes" hidden>
+      <button class="linkbtn back" id="tBack" type="button">← Cambiar viaje</button>
+      <div class="tsum" id="tSum"></div>
+      <div class="itins" id="itins"></div>
+    </div>
+  </div>
 </dialog>
 
 <dialog class="sheet" id="times">
@@ -529,6 +593,174 @@ $("nearBtn").onclick = async ()=>{
   street.addEventListener("contextmenu", e=>{ if(e.target.closest(".stop")) e.preventDefault(); });
   street.addEventListener("dragstart", e=>e.preventDefault());
 })();
+
+/* estoy perdido: planificador de viajes (OpenTripPlanner del DTPM, el mismo que usa red.cl) */
+const OTP = "https://dtpm.amigocloud.com/api/otp/plan";
+const trip = $("trip");
+const place = {from:null, to:null};   // {nombre, lat, lon}
+let sugFor = null, sugT2 = null;
+const WALK_SVG = '<svg class="walk" viewBox="0 0 24 24" aria-hidden="true"><circle cx="13" cy="4" r="2" fill="currentColor"/><path d="M9 21l2-6 3 3v3M11 15l1-5 3 3h3M12 10l-3 1-2 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+function openTrip(){
+  $("tripForm").hidden=false; $("tripRes").hidden=true; $("tErr").hidden=true; $("tSug").hidden=true;
+  if(!trip.open) trip.showModal();
+  setTimeout(()=>$("tTo").focus(),60);
+  getData();
+}
+$("lostBtn").onclick = openTrip;
+$("tripClose").onclick = ()=>trip.close();
+trip.addEventListener("click", e=>{ if(e.target===trip) trip.close(); });
+$("tBack").onclick = ()=>{ $("tripForm").hidden=false; $("tripRes").hidden=true; };
+
+function stopPlaces(q){
+  const n=norm(q), out=[];
+  stops.forEach(s=>{ const d=DATA&&DATA[s[0]]; if(d&&d[2]!=null && (norm(s[1]||"").includes(n)||s[0].includes(n.replace(/\s/g,"")))) out.push({nombre:s[1]||s[0], extra:s[0]+" · "+d[0], lat:d[2], lon:d[3], mine:true}); });
+  return out.slice(0,3);
+}
+function showSug(input, items){
+  const ul=$("tSug"); ul.innerHTML="";
+  items.forEach(it=>{
+    const li=document.createElement("li");
+    li.innerHTML='<span class="rc"></span><span class="rn"></span>';
+    li.querySelector(".rc").textContent=it.nombre; li.querySelector(".rn").textContent=it.extra||"";
+    li.onclick=()=>{ input.value=it.nombre; place[input.id==="tFrom"?"from":"to"]={nombre:it.nombre,lat:it.lat,lon:it.lon}; ul.hidden=true; };
+    ul.appendChild(li);
+  });
+  ul.hidden=!items.length;
+  input.after ? input.parentNode.after(ul) : 0;
+}
+function onPlaceInput(e){
+  const input=e.target, key=input.id==="tFrom"?"from":"to"; place[key]=null;
+  const q=input.value.trim(); clearTimeout(sugT2);
+  if(q.length<3){ $("tSug").hidden=true; return; }
+  sugT2=setTimeout(async ()=>{
+    const mine=stopPlaces(q); showSug(input, mine);
+    try{
+      const r=await fetch(API+"?q="+encodeURIComponent(q)); const d=await r.json();
+      if(input.value.trim()!==q) return;
+      const seen=new Set(), list=[];
+      (d.lugares||[]).forEach(l=>{ if(l.lat==null) return; const k=(l.nombre+l.extra).toLowerCase(); if(seen.has(k)) return; seen.add(k);
+        list.push({nombre:l.nombre, extra:(l.metro?"Metro · ":"")+(l.extra||""), lat:l.lat, lon:l.lon}); });
+      showSug(input, mine.concat(list).slice(0,8));
+    }catch(err){}
+  },300);
+}
+$("tFrom").addEventListener("input", onPlaceInput);
+$("tTo").addEventListener("input", onPlaceInput);
+
+function here(){
+  return new Promise((ok,no)=>{
+    if(!navigator.geolocation) return no(new Error("geo"));
+    navigator.geolocation.getCurrentPosition(p=>ok({nombre:"Tu ubicación",lat:p.coords.latitude,lon:p.coords.longitude}), no, {enableHighAccuracy:true,timeout:10000,maximumAge:60000});
+  });
+}
+async function firstPlace(text){
+  const r=await fetch(API+"?q="+encodeURIComponent(text)); const d=await r.json();
+  const l=(d.lugares||[]).find(x=>x.lat!=null); return l?{nombre:l.nombre,lat:l.lat,lon:l.lon}:null;
+}
+function santiagoNow(){
+  const f=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Santiago",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date()).reduce((a,p)=>(a[p.type]=p.value,a),{});
+  return {date:`${f.year}-${f.month}-${f.day}`, time:`${f.hour==="24"?"00":f.hour}:${f.minute}`};
+}
+const hhmm = ms => new Date(ms).toLocaleTimeString("es-CL",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Santiago"});
+function splitStop(name){ const m=(name||"").match(/^([A-Z]{1,3}\d{1,5})\s*-\s*(.*)$/); return m?{code:m[1],name:m[2]}:{code:null,name:name||""}; }
+function routeChip(leg){
+  const s=document.createElement("span"); s.className="chip auto"; const r=(leg.routeShortName||leg.route||"").toUpperCase(); s.textContent=r;
+  if(leg.mode==="BUS"){ s.style.background=COLORS[r]||color(r); if(DARK_TEXT.has(r)) s.style.color="#1C1500"; }
+  else { s.style.background="#"+(leg.routeColor||"555"); s.style.color="#"+(leg.routeTextColor||"FFF"); }
+  return s;
+}
+function placeLabel(n,last){ return n==="Origin"?"tu punto de partida": n==="Destination"?"tu destino": splitStop(n).name; }
+
+$("tripForm").addEventListener("submit", async e=>{
+  e.preventDefault();
+  const err=m=>{ $("tErr").textContent=m; $("tErr").hidden=false; $("tGo").disabled=false; $("tGo").textContent="Buscar viaje"; };
+  $("tErr").hidden=true; $("tSug").hidden=true;
+  if(!$("tTo").value.trim()) return err("Escribe a dónde quieres ir.");
+  $("tGo").disabled=true; $("tGo").textContent="Buscando…";
+  let from=place.from, to=place.to;
+  try{
+    if(!from){ from = $("tFrom").value.trim() ? await firstPlace($("tFrom").value.trim()) : await here(); }
+  }catch(x){ return err("No pude saber dónde estás. Activa la ubicación o escribe desde dónde sales."); }
+  try{ if(!to) to=await firstPlace($("tTo").value.trim()); }catch(x){}
+  if(!from) return err("No encontré el punto de partida. Prueba con otra dirección.");
+  if(!to) return err("No encontré el destino. Prueba con otra dirección o elige una de la lista.");
+  const {date,time}=santiagoNow();
+  let its=[];
+  try{
+    const url=`${OTP}?date=${date}&mode=WALK%2CTRANSIT&time=${time}&fromPlace=${from.lat},${from.lon}&toPlace=${to.lat},${to.lon}&numItineraries=6&arriveBy=false`;
+    const d=await (await fetch(url)).json(); its=(d.plan&&d.plan.itineraries)||[];
+  }catch(x){ return err("No pude buscar el viaje. Revisa tu internet e inténtalo de nuevo."); }
+  $("tGo").disabled=false; $("tGo").textContent="Buscar viaje";
+  if(!its.length) return err("No encontré viajes en transporte público entre esos lugares.");
+  its.sort((a,b)=>a.endTime-b.endTime);
+  const seen=new Set(); its=its.filter(i=>{ const k=i.legs.filter(l=>l.transitLeg).map(l=>l.routeShortName).join(">"); if(seen.has(k)) return false; seen.add(k); return true; }).slice(0,4);
+  renderTrip(from,to,its);
+});
+
+function renderTrip(from,to,its){
+  $("tripForm").hidden=true; $("tripRes").hidden=false;
+  $("tSum").innerHTML="<b></b> → <b></b>"; const bs=$("tSum").querySelectorAll("b"); bs[0].textContent=from.nombre; bs[1].textContent=to.nombre;
+  const box=$("itins"); box.innerHTML="";
+  its.forEach((it,k)=>{
+    const card=document.createElement("div"); card.className="itin";
+    const head=document.createElement("button"); head.type="button"; head.className="ihead"; head.setAttribute("aria-expanded", k===0);
+    const top=document.createElement("div"); top.className="itop";
+    top.innerHTML='<span class="idur"></span><span class="ihrs"></span>';
+    top.querySelector(".idur").textContent=Math.round(it.duration/60)+" min";
+    top.querySelector(".ihrs").textContent=`Sales ${hhmm(it.startTime)} · llegas ${hhmm(it.endTime)}`;
+    const seq=document.createElement("div"); seq.className="iseq";
+    it.legs.forEach((l,j)=>{
+      if(l.mode==="WALK"){ if(l.distance<60) return; seq.insertAdjacentHTML("beforeend",WALK_SVG); }
+      else seq.appendChild(routeChip(l));
+      if(j<it.legs.length-1) seq.insertAdjacentHTML("beforeend",'<span class="arr">›</span>');
+    });
+    if(seq.lastChild && seq.lastChild.className==="arr") seq.lastChild.remove();
+    head.append(top,seq);
+    const steps=document.createElement("div"); steps.className="steps"; steps.hidden = k!==0;
+    it.legs.forEach(l=>{
+      if(l.mode==="WALK" && l.distance<30) return;
+      const st=document.createElement("div"); st.className="step";
+      const ico=document.createElement("div"); ico.className="ico";
+      const body=document.createElement("div");
+      const p1=document.createElement("p"), p2=document.createElement("p"); p2.className="sm";
+      if(l.mode==="WALK"){
+        ico.innerHTML=WALK_SVG;
+        const dest=splitStop(l.to.name);
+        p1.textContent=`Camina ${Math.round(l.distance/10)*10} m hasta ${dest.code?dest.code+" · "+dest.name:placeLabel(l.to.name)}`;
+        p2.textContent=`${Math.max(1,Math.round(l.duration/60))} min`;
+        body.append(p1,p2);
+      } else {
+        ico.appendChild(routeChip(l));
+        const a=splitStop(l.from.name), b=splitStop(l.to.name), isBus=l.mode==="BUS";
+        const r=(l.routeShortName||"").toUpperCase();
+        p1.textContent = isBus ? `Toma la ${r} hacia ${l.headsign||""} en ${a.code||""}${a.code?" · ":""}${a.name}` : `Metro ${r} dirección ${l.headsign||""} en ${a.name}`;
+        p2.textContent = `Bájate en ${b.code?b.code+" · ":""}${b.name} · ${Math.max(1,Math.round(l.duration/60))} min`;
+        body.append(p1,p2);
+        if(isBus && a.code){
+          const eta=document.createElement("div"); eta.className="eta";
+          const btn=document.createElement("button"); btn.type="button"; btn.className="etabtn"; btn.textContent="¿En cuánto viene?";
+          const val=document.createElement("span"); val.className="etaval";
+          btn.onclick=async ()=>{
+            btn.disabled=true; val.textContent="…";
+            try{
+              const d=await (await fetch(API+"?p="+a.code,{cache:"no-store"})).json();
+              const s=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===r);
+              const b1=s&&s.buses&&s.buses[0];
+              val.className="etaval"+(b1&&/llegando/i.test(b1.tiempo)?" now":"");
+              val.textContent = b1 ? fmtTime(b1.tiempo)+(s.buses[1]?` · siguiente ${fmtTime(s.buses[1].tiempo)}`:"") : "Sin buses informados ahora";
+              btn.textContent="Actualizar";
+            }catch(x){ val.textContent="No pude obtener el tiempo"; }
+            btn.disabled=false;
+          };
+          eta.append(btn,val); body.appendChild(eta);
+        }
+      }
+      st.append(ico,body); steps.appendChild(st);
+    });
+    head.onclick=()=>{ steps.hidden=!steps.hidden; head.setAttribute("aria-expanded", !steps.hidden); };
+    card.append(head,steps); box.appendChild(card);
+  });
+}
 
 /* tiempos de llegada dentro de la app */
 const API = "https://hello-world-aged-king-3aa9.jorgeivan2004.workers.dev/";

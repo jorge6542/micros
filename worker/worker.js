@@ -1,5 +1,5 @@
 // Y La Micro? — intermediario de tiempos de llegada.
-// La app pregunta /?p=PD390 y este Worker consulta la página "¿Cuándo llega?" de RED.
+// /?p=PD390 → tiempos de llegada (página "¿Cuándo llega?" de RED). /?q=texto → buscador de lugares de RED.
 const RED = "https://www.red.cl";
 const UA = "Mozilla/5.0 (Y La Micro? app; +https://jorge6542.github.io/micros/)";
 let token = null, tokenAt = 0;
@@ -28,7 +28,23 @@ const json = (obj, status = 200) => new Response(JSON.stringify(obj), {
 export default {
   async fetch(request) {
     if (request.method === "OPTIONS") return new Response(null, { headers: CORS });
-    const code = (new URL(request.url).searchParams.get("p") || "").toUpperCase();
+    const params = new URL(request.url).searchParams;
+    const q = (params.get("q") || "").trim().slice(0, 80);
+    if (q) {
+      try {
+        const r = await fetch(`${RED}/geocoder/buscar?busqueda=${encodeURIComponent(q)}`, { headers: { "User-Agent": UA } });
+        const d = await r.json();
+        return json({
+          lugares: (d.lugares || []).slice(0, 8).map(l => {
+            const x = l.detalle || {};
+            const calle = [x.calle, x.numero_casa].filter(Boolean).join(" ");
+            return { nombre: x.nombre || calle, extra: [x.nombre && calle && calle !== x.nombre ? calle : "", x.distrito].filter(Boolean).join(", "),
+                     metro: x.modo_transporte === "metro", lat: l.coord && l.coord.lat, lon: l.coord && l.coord.lon };
+          })
+        });
+      } catch (e) { return json({ error: "red" }, 502); }
+    }
+    const code = (params.get("p") || "").toUpperCase();
     if (!/^[A-Z]{1,3}\d{1,5}$/.test(code)) return json({ error: "codigo" }, 400);
     try {
       let r = await predict(code, false);

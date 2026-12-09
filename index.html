@@ -258,6 +258,8 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .stopicon.off b{background:#13202B}
 .tleft{display:flex;flex-direction:column;gap:2px;align-items:flex-start}
 .wherebtn{padding:0;font-size:14px;color:var(--band)}
+.pickbtn{padding:0 10px}
+#mapUse{width:100%}
 .mapbtn{align-self:flex-start;display:flex;align-items:center;gap:6px;border:1.5px solid var(--curb);background:var(--plate);color:var(--plate-ink);border-radius:10px;padding:8px 12px 6px;font:800 13.5px var(--f-display);cursor:pointer}
 .mapbtn svg{width:16px;height:16px;color:var(--band)}
 .leaflet-container{font-family:var(--f-display)}
@@ -423,11 +425,12 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
     <form id="tripForm" class="tripform" novalidate autocomplete="off">
       <div class="field">
         <label for="tFrom">Desde</label>
-        <input id="tFrom" placeholder="Mi ubicación" spellcheck="false">
+        <div class="searchrow"><input id="tFrom" placeholder="Mi ubicación" spellcheck="false"><button class="near pickbtn" type="button" data-for="tFrom" aria-label="Elegir el punto de partida en el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Mapa</span></button></div>
       </div>
       <div class="field">
         <label for="tTo">Hasta</label>
-        <input id="tTo" placeholder="Dirección, lugar o paradero" spellcheck="false">
+        <div class="searchrow"><input id="tTo" placeholder="Dirección, esquina o lugar" spellcheck="false"><button class="near pickbtn" type="button" data-for="tTo" aria-label="Elegir el destino en el mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.5 7-12a7 7 0 1 0-14 0c0 5.5 7 12 7 12z" fill="none" stroke="currentColor" stroke-width="2.2"/><circle cx="12" cy="10" r="2.6" fill="currentColor"/></svg><span>Mapa</span></button></div>
+        <span class="hint">Para una esquina escribe las dos calles con "con": <b>Tobalaba con Grecia</b>. O toca <b>Mapa</b> y marca el punto.</span>
       </div>
       <ul class="results" id="tSug" role="listbox" hidden></ul>
       <p class="err" id="tErr" hidden></p>
@@ -451,6 +454,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
       <button class="me" id="mapMe" type="button" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
     <p class="maphint" id="mapHint"></p>
+    <button class="btn primary" id="mapUse" type="button" hidden>Usar este punto</button>
   </div>
 </dialog>
 
@@ -701,11 +705,25 @@ function showSug(input, items){
     li.onclick=()=>{ input.value=it.nombre; place[input.id==="tFrom"?"from":"to"]={nombre:it.nombre,lat:it.lat,lon:it.lon}; ul.hidden=true; };
     ul.appendChild(li);
   });
-  input.parentNode.after(ul);
+  const fld=input.closest(".field"); const hint=fld.querySelector(".hint"); (hint||input.parentNode).after(ul);
   ul.hidden=!items.length;
 }
 const STOPW=new Set(["AVENIDA","AVDA","CALLE","PASAJE","PSJE","GENERAL","CORONEL","SANTIAGO","CHILE"]);
+function cornerSearch(q){
+  const parts=q.split(/\s+(?:con|y|esq\.?|esquina)\s+|\s*[\/&]\s*/i).map(s=>s.trim()).filter(Boolean);
+  if(parts.length!==2 || !DATA) return [];
+  const ws=parts.map(p=>norm(p).split(/\s+/).filter(w=>w.length>=3 && !STOPW.has(w)));
+  if(!ws[0].length||!ws[1].length) return [];
+  const out=[];
+  for(const c in DATA){ const d=DATA[c]; if(d[2]==null) continue; const n=norm(d[0]);
+    if(ws[0].every(w=>n.includes(w)) && ws[1].every(w=>n.includes(w))){
+      if(out.some(o=>Math.abs(o.lat-d[2])<0.0015 && Math.abs(o.lon-d[3])<0.0015)) continue;
+      const nice=parts.map(p=>p.replace(/\b\w/g,ch=>ch.toUpperCase())).join(" con ");
+      out.push({nombre:nice, extra:"Esquina · paradero "+c, lat:d[2], lon:d[3]}); } }
+  return out.slice(0,4);
+}
 async function geoSearch(q){
+  if(/\s(con|y|esq\.?|esquina)\s|[\/&]/i.test(q)){ await getData(); const cs=cornerSearch(q); if(cs.length) return cs; }
   const ph=s=>fetch("https://photon.komoot.io/api/?limit=8&lat=-33.45&lon=-70.62&bbox=-71.1,-33.85,-70.35,-33.15&q="+encodeURIComponent(s)).then(r=>r.json()).catch(()=>({}));
   const num=(q.match(/\b(\d{1,5})\b/)||[])[1];
   const street=q.replace(/\b\d{1,5}\b/g," ").replace(/\s+/g," ").trim();
@@ -895,7 +913,9 @@ function decodePoly(str){
   return out;
 }
 function stopIcon(label, off){ return L.divIcon({className:"", html:`<div class="stopicon${off?" off":""}"><b></b><i></i></div>`.replace("<b></b>","<b>"+String(label).replace(/[<>&]/g,"")+"</b>"), iconSize:[60,30], iconAnchor:[30,30]}); }
+let pickCb=null, pickMarker=null;
 async function openMap(opts){
+  pickCb=opts.onPick||null; $("mapUse").hidden=true;
   $("mapTitle").textContent=opts.title||"Mapa"; $("mapSub").textContent=opts.sub||""; $("mapHint").textContent="Buscando tu ubicación…";
   if(!mapd.open) mapd.showModal();
   try{ await loadLeaflet(); }catch(e){ $("mapHint").textContent="No pude cargar el mapa. Revisa tu internet."; return; }
@@ -905,12 +925,13 @@ async function openMap(opts){
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19, className:dark?"tiles dark":"tiles", attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}).addTo(LMAP);
     layerGroup=L.layerGroup().addTo(LMAP);
   }
-  layerGroup.clearLayers(); meMarker=null; meCircle=null; firstFix=opts.onFirstFix||null;
+  layerGroup.clearLayers(); meMarker=null; meCircle=null; pickMarker=null; firstFix=opts.onFirstFix||null;
+  LMAP.off("click"); if(pickCb) LMAP.on("click", e=>setPick(e.latlng));
   const pts=[];
   (opts.lines||[]).forEach(l=>{ const ll=decodePoly(l.points); pts.push(...ll);
     L.polyline(ll,{color:l.color, weight:l.walk?4:6, opacity:.9, dashArray:l.walk?"2 8":null, lineCap:"round"}).addTo(layerGroup); });
   (opts.stops||[]).forEach(s=>{ pts.push([s.lat,s.lon]); L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off), interactive:false}).addTo(layerGroup); });
-  setTimeout(()=>{ LMAP.invalidateSize(); if(pts.length>1) LMAP.fitBounds(pts,{padding:[30,30]}); else if(pts.length) LMAP.setView(pts[0],17); },60);
+  setTimeout(()=>{ LMAP.invalidateSize(); if(pts.length>1) LMAP.fitBounds(pts,{padding:[30,30]}); else if(pts.length) LMAP.setView(pts[0],17); else LMAP.setView([-33.45,-70.6],12); },60);
   startWatch(pts);
 }
 function startWatch(pts){
@@ -922,7 +943,7 @@ function startWatch(pts){
     if(!meMarker){ meMarker=L.marker(ll,{icon:L.divIcon({className:"",html:'<div class="medot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:1000}).addTo(layerGroup);
       meCircle=L.circle(ll,{radius:p.coords.accuracy,color:"#1e88e5",weight:1,fillOpacity:.08}).addTo(layerGroup); }
     else { meMarker.setLatLng(ll); meCircle.setLatLng(ll).setRadius(p.coords.accuracy); }
-    $("mapHint").textContent="El punto azul eres tú. Se mueve contigo mientras el mapa esté abierto.";
+    if(!pickCb) $("mapHint").textContent="El punto azul eres tú. Se mueve contigo mientras el mapa esté abierto.";
     if(!centered){ centered=true; if(pts.length) LMAP.fitBounds(pts.concat([ll]),{padding:[30,30],maxZoom:17}); else LMAP.setView(ll,17);
       if(firstFix){ const f=firstFix; firstFix=null; f(ll); } }
   }, err=>{ $("mapHint").textContent = err.code===1 ? "Sin permiso de ubicación: actívalo en Ajustes para verte en el mapa." : "No pude encontrar tu ubicación."; },
@@ -930,6 +951,24 @@ function startWatch(pts){
 }
 function stopWatch(){ if(watchId!=null){ navigator.geolocation.clearWatch(watchId); watchId=null; } }
 $("mapClose").onclick=()=>mapd.close();
+function setPick(ll){
+  if(!pickMarker) pickMarker=L.marker(ll,{icon:stopIcon("Aquí",false),interactive:false}).addTo(layerGroup); else pickMarker.setLatLng(ll);
+  $("mapUse").hidden=false; $("mapHint").textContent="Puedes tocar otro lugar para moverlo.";
+}
+$("mapUse").onclick=async ()=>{
+  if(!pickMarker||!pickCb) return; const ll=pickMarker.getLatLng(), cb=pickCb;
+  let nombre="Punto en el mapa";
+  try{ const j=await (await fetch(`https://photon.komoot.io/reverse?lat=${ll.lat}&lon=${ll.lng}`)).json(); const p=(j.features&&j.features[0]&&j.features[0].properties)||{};
+    const s=p.street||p.name; if(s) nombre=(p.housenumber?`${s} ${p.housenumber}`:`Cerca de ${s}`); }catch(e){}
+  mapd.close(); cb({nombre, lat:ll.lat, lon:ll.lng});
+};
+document.querySelectorAll(".pickbtn").forEach(b=>b.onclick=()=>{
+  const id=b.dataset.for, key=id==="tFrom"?"from":"to"; $("tSug").hidden=true;
+  const cur=place[key];
+  openMap({title: key==="from"?"¿Desde dónde sales?":"¿A dónde vas?", sub:"Toca el mapa para marcar el punto", stops: cur?[{lat:cur.lat,lon:cur.lon,label:"Aquí"}]:[],
+    onPick: pl=>{ place[key]=pl; $(id).value=pl.nombre; }});
+  $("mapHint").textContent="Toca el mapa donde quieres marcar el punto.";
+});
 mapd.addEventListener("close", stopWatch);
 mapd.addEventListener("click", e=>{ if(e.target===mapd) mapd.close(); });
 $("mapMe").onclick=()=>{ if(meMarker){ LMAP.setView(meMarker.getLatLng(),17); } else $("mapHint").textContent="Todavía no encuentro tu ubicación…"; };

@@ -182,6 +182,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .lost:focus-visible{outline:3px solid var(--route);outline-offset:2px}
 .sheet.tall .tsheet{max-height:88vh;overflow-y:auto}
 #tSug .rc{font:700 14px var(--f-display)}
+.trip-t{margin:0;font:900 22px var(--f-display)}
 #tSug .rn{font-size:12.5px}
 .tripform{display:flex;flex-direction:column;gap:12px}
 .back{align-self:flex-start;padding:0}
@@ -355,7 +356,7 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 <dialog class="sheet tall" id="trip">
   <div class="tsheet">
     <div class="thead">
-      <div><div class="tcode trip-t">¿Cómo llego?</div></div>
+      <h3 class="trip-t">¿Cómo llego?</h3>
       <button class="tclose" id="tripClose" type="button" aria-label="Cerrar">×</button>
     </div>
     <form id="tripForm" class="tripform" novalidate autocomplete="off">
@@ -639,7 +640,7 @@ function onPlaceInput(e){
       if(input.value.trim()!==q) return;
       const seen=new Set(), list=[];
       (d.lugares||[]).forEach(l=>{ if(l.lat==null) return; const k=(l.nombre+l.extra).toLowerCase(); if(seen.has(k)) return; seen.add(k);
-        list.push({nombre:l.nombre, extra:(l.metro?"Metro · ":"")+(l.extra||""), lat:l.lat, lon:l.lon}); });
+        list.push({nombre:l.nombre, extra:[l.metro?"Metro":"", l.extra||""].filter(Boolean).join(" · "), lat:l.lat, lon:l.lon}); });
       showSug(input, mine.concat(list).slice(0,8));
     }catch(err){}
   },300);
@@ -770,7 +771,9 @@ function fmtTime(t){
   if(!t) return "";
   const m = t.match(/entre\s+(\d+)\s+y\s+(\d+)\s*min/i);
   if(m) return `${m[1]}–${m[2]} min`;
-  return t.replace(/^menos de/i,"< ").replace(/\s+/g," ").trim();
+  const m2 = t.match(/m[aá]s de\s+(\d+)/i);
+  if(m2) return `Más de ${m2[1]} min`;
+  return t.replace(/^menos de/i,"Menos de").replace(/\s+/g," ").trim();
 }
 function fmtDist(m){ return m==null ? "" : m<1000 ? `a ${Math.round(m/10)*10} m` : `a ${(m/1000).toFixed(1).replace(".",",")} km`; }
 function openTimes(i){

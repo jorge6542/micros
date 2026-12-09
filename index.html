@@ -709,12 +709,16 @@ async function geoSearch(q){
   const words=norm(street).split(/\s+/).filter(w=>w.length>=3 && !STOPW.has(w));
   const fits=x=>words.every(w=>norm(x.nombre).includes(w));
   const hasNum=x=>/\b\d{1,5}\b/.test(x.nombre);
+  const refs=stops.map(s=>DATA&&DATA[s[0]]).filter(d=>d&&d[2]!=null);
+  const ref=refs.length?[refs.reduce((a,d)=>a+d[2],0)/refs.length, refs.reduce((a,d)=>a+d[3],0)/refs.length]:[-33.45,-70.62];
+  const near=(x,y)=>((x.lat-ref[0])**2+(x.lon-ref[1])**2)-((y.lat-ref[0])**2+(y.lon-ref[1])**2);
   let good=list.filter(fits);
   if(num){
     const exact=good.filter(x=>new RegExp("\\b"+num+"\\b").test(x.nombre));
     const streets=good.filter(x=>!hasNum(x) && !x.nombre.includes("/"));
     const corners=good.filter(x=>!hasNum(x) && x.nombre.includes("/"));
-    if(!exact.length && streets.length) streets[0]={...streets[0], extra:[streets[0].extra,`sin el n° ${num} exacto`].filter(Boolean).join(" · ")};
+    streets.sort(near); corners.sort(near);
+    if(!exact.length) streets.forEach((s,i)=>streets[i]={...s, extra:[s.extra,`sin el n° ${num}`].filter(Boolean).join(" · ")});
     good=[...exact,...streets,...corners];
   } else {
     good.sort((x,y)=>x.nombre.includes("/")-y.nombre.includes("/"));

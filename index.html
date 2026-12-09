@@ -172,10 +172,14 @@ h1 span{color:var(--band)}
 
 /* ordenar arrastrando */
 .stop{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
-.stop.lift{animation:none;z-index:5;position:relative}
-.stop.lift .plate{transform:scale(1.06) rotate(-1.5deg);box-shadow:0 18px 30px -12px rgba(0,0,0,.6)}
-.stop.ghost{opacity:.35}
-body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite alternate}
+.stop.slot{animation:none}
+.stop.slot > *{opacity:.25}
+.stop.slot .plate{outline:2.5px dashed var(--band);outline-offset:3px}
+.stop.floating{position:fixed;z-index:100;pointer-events:none;margin:0;animation:none;transition:transform .15s ease;transform:scale(1.07) rotate(-2.5deg)}
+.stop.floating .plate{box-shadow:0 26px 40px -14px rgba(0,0,0,.55)}
+.stop.floating.landing{transform:none}
+body.sorting .stop:not(.slot):not(.floating) .plate{animation:jiggle .35s ease-in-out infinite alternate}
+body.sorting{-webkit-user-select:none;user-select:none}
 @keyframes jiggle{from{transform:rotate(-.8deg)}to{transform:rotate(.8deg)}}
 
 /* micros sugeridas para el paradero */
@@ -780,25 +784,38 @@ $("nearBtn").onclick = async ()=>{
 
 /* ordenar: mantener apretado y arrastrar */
 (function(){
-  let timer=null, drag=null, startX=0, startY=0, justDragged=false;
+  let timer=null, drag=null, ghost=null, offX=0, offY=0, startX=0, startY=0, justDragged=false;
   const HOLD=450;
-  function cardAt(x,y){ const el=document.elementFromPoint(x,y); return el && el.closest(".stop"); }
+  function cardAt(x,y){ const el=document.elementFromPoint(x,y); return el && el.closest("#street .stop"); }
+  function flip(mutate){
+    const kids=[...street.children], before=new Map(kids.map(k=>[k,k.getBoundingClientRect()]));
+    mutate();
+    kids.forEach(k=>{ if(k===drag) return; const a=before.get(k), b=k.getBoundingClientRect(); const dx=a.left-b.left, dy=a.top-b.top;
+      if(dx||dy){ k.style.transition="none"; k.style.transform=`translate(${dx}px,${dy}px)`; requestAnimationFrame(()=>{ k.style.transition="transform .22s ease"; k.style.transform=""; }); } });
+  }
   function begin(card){
     if(ME && !isPro()){ showPro("Ordenar paraderos"); return; }
-    drag=card; card.classList.add("lift"); document.body.classList.add("sorting");
+    drag=card; const r=card.getBoundingClientRect(); offX=startX-r.left; offY=startY-r.top;
+    ghost=card.cloneNode(true); ghost.classList.add("floating"); ghost.style.width=r.width+"px"; ghost.style.left=r.left+"px"; ghost.style.top=r.top+"px";
+    document.body.appendChild(ghost); card.classList.add("slot"); document.body.classList.add("sorting");
     if(navigator.vibrate) try{navigator.vibrate(15);}catch(e){}
   }
   function move(x,y){
+    ghost.style.left=(x-offX)+"px"; ghost.style.top=(y-offY)+"px";
     const over=cardAt(x,y);
     if(over && over!==drag){
       const kids=[...street.children], a=kids.indexOf(drag), b=kids.indexOf(over);
-      street.insertBefore(drag, a<b? over.nextSibling : over);
+      flip(()=>street.insertBefore(drag, a<b? over.nextSibling : over));
     }
+    if(y<70) window.scrollBy(0,-8); else if(y>innerHeight-70) window.scrollBy(0,8);
   }
   function end(){
     clearTimeout(timer); timer=null;
     if(!drag) return;
-    drag.classList.remove("lift"); document.body.classList.remove("sorting");
+    const r=drag.getBoundingClientRect(), g=ghost;
+    g.style.transition="left .18s ease, top .18s ease, transform .18s ease"; g.style.left=r.left+"px"; g.style.top=r.top+"px"; g.classList.add("landing");
+    setTimeout(()=>g.remove(),190); ghost=null;
+    const card=drag; setTimeout(()=>card.classList.remove("slot"),170); document.body.classList.remove("sorting");
     const order=[...street.children].map(c=>c.dataset.code);
     stops.sort((a,b)=>order.indexOf(a[0])-order.indexOf(b[0])); save();
     drag=null; justDragged=true; setTimeout(()=>justDragged=false,350);
@@ -821,6 +838,7 @@ $("nearBtn").onclick = async ()=>{
   });
   document.addEventListener("mousemove", e=>{
     if(timer && (Math.abs(e.clientX-startX)>8 || Math.abs(e.clientY-startY)>8)){ clearTimeout(timer); timer=null; }
+    if(timer){ startX=e.clientX; startY=e.clientY; }
     if(drag) move(e.clientX,e.clientY);
   });
   document.addEventListener("mouseup", end);
@@ -868,7 +886,7 @@ const STOPW=new Set(["AVENIDA","AVDA","CALLE","PASAJE","PSJE","GENERAL","CORONEL
 function cornerSearch(q){
   const parts=q.split(/\s+(?:con|y|esq\.?|esquina)\s+|\s*[\/&]\s*/i).map(s=>s.trim()).filter(Boolean);
   if(parts.length!==2 || !DATA) return [];
-  const ws=parts.map(p=>norm(p).split(/\s+/).filter(w=>w.length>=3 && !STOPW.has(w)));
+  const ws=parts.map(p=>norm(p).replace(/[.,]/g," ").split(/\s+/).filter(w=>w.length>=4 && !STOPW.has(w)));
   if(!ws[0].length||!ws[1].length) return [];
   const out=[];
   for(const c in DATA){ const d=DATA[c]; if(d[2]==null) continue; const n=norm(d[0]);
@@ -878,8 +896,29 @@ function cornerSearch(q){
       out.push({nombre:nice, extra:"Esquina · paradero "+c, lat:d[2], lon:d[3]}); } }
   return out.slice(0,4);
 }
+async function streetCross(q){
+  const parts=q.split(/\s+(?:con|y|esq\.?|esquina)\s+|\s*[\/&]\s*/i).map(s=>s.trim().replace(/^av(da)?\.?\s+/i,"Avenida ")).filter(Boolean);
+  if(parts.length!==2) return [];
+  const ph=(s,lat,lon,lim)=>fetch(`https://photon.komoot.io/api/?limit=${lim}&osm_tag=highway&lat=${lat}&lon=${lon}&zoom=16&location_bias_scale=0.1&bbox=-71.1,-33.85,-70.35,-33.15&q=`+encodeURIComponent(s)).then(r=>r.json()).then(j=>(j.features||[]).filter(f=>f.properties&&f.properties.extent)).catch(()=>[]);
+  const box=f=>{ const e=f.properties.extent; return {w:Math.min(e[0],e[2]),e:Math.max(e[0],e[2]),s:Math.min(e[1],e[3]),n:Math.max(e[1],e[3])}; };
+  const gap=(a,b)=>Math.hypot(Math.max(0,a.w-b.e,b.w-a.e)*93000, Math.max(0,a.s-b.n,b.s-a.n)*111000);
+  const out=[];
+  const tryPair=async (p1,p2)=>{
+    const A=await ph(p1,-33.45,-70.62,8);
+    await Promise.all(A.slice(0,6).map(async a=>{ const c=a.geometry.coordinates, B=await ph(p2,c[1],c[0],5);
+      B.forEach(b=>{ const x=box(a), y=box(b); if(gap(x,y)<35){
+        const lat=(Math.max(x.s,y.s)+Math.min(x.n,y.n))/2, lon=(Math.max(x.w,y.w)+Math.min(x.e,y.e))/2;
+        if(out.some(o=>Math.abs(o.lat-lat)<0.002&&Math.abs(o.lon-lon)<0.002)) return;
+        out.push({nombre:`${a.properties.name} con ${b.properties.name}`, extra:"Esquina · "+(a.properties.district||a.properties.city||""), lat, lon}); } }); }));
+  };
+  await tryPair(parts[0],parts[1]);
+  if(!out.length) await tryPair(parts[1],parts[0]);
+  const refs=stops.map(s=>DATA&&DATA[s[0]]).filter(d=>d&&d[2]!=null);
+  const ref=refs.length?[refs.reduce((a,d)=>a+d[2],0)/refs.length, refs.reduce((a,d)=>a+d[3],0)/refs.length]:[-33.45,-70.62];
+  return out.sort((x,y)=>((x.lat-ref[0])**2+(x.lon-ref[1])**2)-((y.lat-ref[0])**2+(y.lon-ref[1])**2)).slice(0,4);
+}
 async function geoSearch(q){
-  if(/\s(con|y|esq\.?|esquina)\s|[\/&]/i.test(q)){ await getData(); const cs=cornerSearch(q); if(cs.length) return cs; }
+  if(/\s(con|y|esq\.?|esquina)\s|[\/&]/i.test(q)){ await getData(); const cs=cornerSearch(q); if(cs.length) return cs; const sc=await streetCross(q); if(sc.length) return sc; }
   const ph=s=>fetch("https://photon.komoot.io/api/?limit=8&lat=-33.45&lon=-70.62&bbox=-71.1,-33.85,-70.35,-33.15&q="+encodeURIComponent(s)).then(r=>r.json()).catch(()=>({}));
   const num=(q.match(/\b(\d{1,5})\b/)||[])[1];
   const street=q.replace(/\b\d{1,5}\b/g," ").replace(/\s+/g," ").trim();

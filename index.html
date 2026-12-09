@@ -666,17 +666,16 @@ function onPlaceInput(e){
     if(input.value.trim()!==q) return;
     const num=(q.match(/\b(\d{2,5})\b/)||[])[1];
     const seen=new Set(), list=[];
-    const add=(nombre, extra, lat, lon)=>{ if(lat==null||!nombre) return; const k=norm(nombre+"|"+(extra||"").split(" · ").pop()); if(seen.has(k)) return; seen.add(k); list.push({nombre, extra, lat, lon}); };
+    const add=(nombre, extra, lat, lon)=>{ if(lat==null||!nombre) return; const k=norm(nombre); if(seen.has(k)) return; seen.add(k); list.push({nombre, extra, lat, lon}); };
     (osm.features||[]).forEach(f=>{ const p=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c) return;
       const nombre = p.housenumber ? `${p.street||p.name} ${p.housenumber}` : (p.name||p.street);
       add(nombre, p.district||p.locality||p.city||"", c[1], c[0]); });
     (red.lugares||[]).forEach(l=>add(l.nombre, [l.metro?"Metro":"", l.extra||""].filter(Boolean).join(" · "), l.lat, l.lon));
-    if(num){
-      const exact=list.filter(x=>x.nombre.includes(num));
-      const rest=list.filter(x=>!x.nombre.includes(num));
-      if(!exact.length){ const st=rest.find(x=>!x.nombre.includes("/")); if(st) st.extra=[st.extra,`sin el n° ${num} exacto`].filter(Boolean).join(" · "); }
-      list.splice(0,list.length,...exact,...rest.sort((x,y)=>x.nombre.includes("/")-y.nombre.includes("/")));
-    }
+    const words=norm(q).split(/\s+/).filter(w=>w.length>=4 && !/\d/.test(w));
+    const fits=x=>words.every(w=>norm(x.nombre).includes(w));
+    const rank=x=>(num&&x.nombre.includes(num)&&fits(x))?0 : fits(x)&&!x.nombre.includes("/")?1 : fits(x)?2 : 3;
+    list.sort((x,y)=>rank(x)-rank(y));
+    if(num && !list.some(x=>rank(x)===0)){ const st=list.find(x=>rank(x)===1); if(st) st.extra=[st.extra,`sin el n° ${num} exacto`].filter(Boolean).join(" · "); }
     showSug(input, mine.concat(list).slice(0,8));
   },300);
 }

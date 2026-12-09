@@ -211,6 +211,30 @@ body.sorting .stop:not(.lift) .plate{animation:jiggle .35s ease-in-out infinite 
 .etaval{font:900 15px var(--f-display)}
 .etaval.now{color:var(--band)}
 
+.ihead{position:relative}
+.ichev{position:absolute;right:14px;bottom:12px;font-size:22px;color:var(--muted);transition:transform .2s}
+.itin.open .ichev{transform:rotate(90deg)}
+.imeta{font-size:13px;color:var(--muted)}
+.itin.open{box-shadow:inset 0 0 0 2px var(--curb)}
+.tl{display:flex;flex-direction:column;gap:6px;padding:4px 14px 14px}
+.tw{display:flex;align-items:center;gap:10px;font-size:13.5px;color:var(--muted);padding:4px 0 4px 2px;border-left:3px dotted var(--curb);margin-left:9px;padding-left:16px}
+.tw svg{width:18px;height:18px;flex:none}
+.tb{border-left:4px solid var(--lc);margin-left:8px;padding:2px 0 2px 14px;display:flex;flex-direction:column;gap:8px;position:relative}
+.trow2{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:baseline;position:relative}
+.trow2::before{content:"";position:absolute;left:-24px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--plate);border:3px solid var(--lc)}
+.lbl{font:800 11px var(--f-display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);width:3.2em}
+.stp{min-width:0}
+.stp b{display:block;font:700 16px var(--f-code)}
+.stp small{display:block;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr{font:700 13px var(--f-display);color:var(--muted);font-variant-numeric:tabular-nums}
+.tride{display:flex;align-items:center;gap:10px;font-size:14px}
+.tride .chip{font-size:14px;padding:4px 9px 2px}
+.rdir{color:var(--plate-ink);font-weight:600}
+.leta{font-size:13.5px;color:var(--muted)}
+.leta b{color:var(--plate-ink);font-weight:900}
+.leta.now b{color:var(--band)}
+.leta.none{font-style:italic}
+
 /* tiempos de llegada */
 .tsheet{display:flex;flex-direction:column;gap:14px;padding:18px max(18px,env(safe-area-inset-left,0px)) calc(20px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-right,0px));max-height:80vh}
 .thead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
@@ -635,14 +659,25 @@ function onPlaceInput(e){
   if(q.length<3){ $("tSug").hidden=true; return; }
   sugT2=setTimeout(async ()=>{
     const mine=stopPlaces(q); showSug(input, mine);
-    try{
-      const r=await fetch(API+"?q="+encodeURIComponent(q)); const d=await r.json();
-      if(input.value.trim()!==q) return;
-      const seen=new Set(), list=[];
-      (d.lugares||[]).forEach(l=>{ if(l.lat==null) return; const k=(l.nombre+l.extra).toLowerCase(); if(seen.has(k)) return; seen.add(k);
-        list.push({nombre:l.nombre, extra:[l.metro?"Metro":"", l.extra||""].filter(Boolean).join(" · "), lat:l.lat, lon:l.lon}); });
-      showSug(input, mine.concat(list).slice(0,8));
-    }catch(err){}
+    const [red, osm] = await Promise.all([
+      fetch(API+"?q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({})),
+      fetch("https://photon.komoot.io/api/?limit=6&lat=-33.45&lon=-70.62&bbox=-71.1,-33.85,-70.35,-33.15&q="+encodeURIComponent(q)).then(r=>r.json()).catch(()=>({}))
+    ]);
+    if(input.value.trim()!==q) return;
+    const num=(q.match(/\b(\d{2,5})\b/)||[])[1];
+    const seen=new Set(), list=[];
+    const add=(nombre, extra, lat, lon)=>{ if(lat==null||!nombre) return; const k=norm(nombre+"|"+(extra||"").split(" · ").pop()); if(seen.has(k)) return; seen.add(k); list.push({nombre, extra, lat, lon}); };
+    (osm.features||[]).forEach(f=>{ const p=f.properties||{}, c=f.geometry&&f.geometry.coordinates; if(!c) return;
+      const nombre = p.housenumber ? `${p.street||p.name} ${p.housenumber}` : (p.name||p.street);
+      add(nombre, p.district||p.locality||p.city||"", c[1], c[0]); });
+    (red.lugares||[]).forEach(l=>add(l.nombre, [l.metro?"Metro":"", l.extra||""].filter(Boolean).join(" · "), l.lat, l.lon));
+    if(num){
+      const exact=list.filter(x=>x.nombre.includes(num));
+      const rest=list.filter(x=>!x.nombre.includes(num));
+      if(!exact.length){ const st=rest.find(x=>!x.nombre.includes("/")); if(st) st.extra=[st.extra,`sin el n° ${num} exacto`].filter(Boolean).join(" · "); }
+      list.splice(0,list.length,...exact,...rest.sort((x,y)=>x.nombre.includes("/")-y.nombre.includes("/")));
+    }
+    showSug(input, mine.concat(list).slice(0,8));
   },300);
 }
 $("tFrom").addEventListener("input", onPlaceInput);
@@ -698,67 +733,69 @@ $("tripForm").addEventListener("submit", async e=>{
   renderTrip(from,to,its);
 });
 
+function shortStop(name){ return (name||"").replace(/^Parada \d+\s*\/\s*/,"").replace(/\s*\/\s*esq\.\s*/i," con ").replace(/^\(M\)\s*/,"Metro "); }
+function etaFill(code, route, el){
+  el.textContent="Buscando próxima micro…"; el.className="leta";
+  fetch(API+"?p="+code,{cache:"no-store"}).then(r=>r.json()).then(d=>{
+    const s=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
+    const b1=s&&s.buses&&s.buses[0];
+    if(!b1){ el.textContent="Sin micros informadas ahora"; el.className="leta none"; return; }
+    el.className="leta"+(/llegando/i.test(b1.tiempo)?" now":"");
+    el.innerHTML="<span></span><b></b>"; el.firstChild.textContent="Próxima: "; el.lastChild.textContent=fmtTime(b1.tiempo);
+  }).catch(()=>{ el.textContent="No pude ver cuándo viene"; el.className="leta none"; });
+}
 function renderTrip(from,to,its){
   $("tripForm").hidden=true; $("tripRes").hidden=false;
   $("tSum").innerHTML="<b></b> → <b></b>"; const bs=$("tSum").querySelectorAll("b"); bs[0].textContent=from.nombre; bs[1].textContent=to.nombre;
   const box=$("itins"); box.innerHTML="";
   its.forEach((it,k)=>{
     const card=document.createElement("div"); card.className="itin";
-    const head=document.createElement("button"); head.type="button"; head.className="ihead"; head.setAttribute("aria-expanded", k===0);
-    const top=document.createElement("div"); top.className="itop";
-    top.innerHTML='<span class="idur"></span><span class="ihrs"></span>';
-    top.querySelector(".idur").textContent=Math.round(it.duration/60)+" min";
-    top.querySelector(".ihrs").textContent=`Sales ${hhmm(it.startTime)} · llegas ${hhmm(it.endTime)}`;
-    const seq=document.createElement("div"); seq.className="iseq";
+    const head=document.createElement("button"); head.type="button"; head.className="ihead"; head.setAttribute("aria-expanded","false");
+    const transit=it.legs.filter(l=>l.transitLeg);
+    const walkMin=Math.round(it.legs.filter(l=>l.mode==="WALK").reduce((a,l)=>a+l.duration,0)/60);
+    head.innerHTML='<div class="itop"><span class="idur"></span><span class="ihrs"></span></div><div class="iseq"></div><div class="imeta"></div><span class="ichev" aria-hidden="true">›</span>';
+    head.querySelector(".idur").textContent=Math.round(it.duration/60)+" min";
+    head.querySelector(".ihrs").textContent=`${hhmm(it.startTime)} → ${hhmm(it.endTime)}`;
+    const seq=head.querySelector(".iseq");
+    transit.forEach((l,j)=>{ if(j) seq.insertAdjacentHTML("beforeend",'<span class="arr">›</span>'); seq.appendChild(routeChip(l)); });
+    const nT=transit.length;
+    head.querySelector(".imeta").textContent=`${nT===1?"Directo":nT-1+(nT===2?" transbordo":" transbordos")} · ${walkMin} min caminando`;
+    const steps=document.createElement("div"); steps.className="tl"; steps.hidden=true;
+    let loaded=false;
     it.legs.forEach((l,j)=>{
-      if(l.mode==="WALK"){ if(l.distance<60) return; seq.insertAdjacentHTML("beforeend",WALK_SVG); }
-      else seq.appendChild(routeChip(l));
-      if(j<it.legs.length-1) seq.insertAdjacentHTML("beforeend",'<span class="arr">›</span>');
-    });
-    if(seq.lastChild && seq.lastChild.className==="arr") seq.lastChild.remove();
-    head.append(top,seq);
-    const steps=document.createElement("div"); steps.className="steps"; steps.hidden = k!==0;
-    it.legs.forEach(l=>{
-      if(l.mode==="WALK" && l.distance<30) return;
-      const st=document.createElement("div"); st.className="step";
-      const ico=document.createElement("div"); ico.className="ico";
-      const body=document.createElement("div");
-      const p1=document.createElement("p"), p2=document.createElement("p"); p2.className="sm";
       if(l.mode==="WALK"){
-        ico.innerHTML=WALK_SVG;
-        const dest=splitStop(l.to.name);
-        p1.textContent=`Camina ${Math.round(l.distance/10)*10} m hasta ${dest.code?dest.code+" · "+dest.name:placeLabel(l.to.name)}`;
-        p2.textContent=`${Math.max(1,Math.round(l.duration/60))} min`;
-        body.append(p1,p2);
-      } else {
-        ico.appendChild(routeChip(l));
-        const a=splitStop(l.from.name), b=splitStop(l.to.name), isBus=l.mode==="BUS";
-        const r=(l.routeShortName||"").toUpperCase();
-        p1.textContent = isBus ? `Toma la ${r} hacia ${l.headsign||""} en ${a.code||""}${a.code?" · ":""}${a.name}` : `Metro ${r} dirección ${l.headsign||""} en ${a.name}`;
-        p2.textContent = `Bájate en ${b.code?b.code+" · ":""}${b.name} · ${Math.max(1,Math.round(l.duration/60))} min`;
-        body.append(p1,p2);
-        if(isBus && a.code){
-          const eta=document.createElement("div"); eta.className="eta";
-          const btn=document.createElement("button"); btn.type="button"; btn.className="etabtn"; btn.textContent="¿En cuánto viene?";
-          const val=document.createElement("span"); val.className="etaval";
-          btn.onclick=async ()=>{
-            btn.disabled=true; val.textContent="…";
-            try{
-              const d=await (await fetch(API+"?p="+a.code,{cache:"no-store"})).json();
-              const s=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===r);
-              const b1=s&&s.buses&&s.buses[0];
-              val.className="etaval"+(b1&&/llegando/i.test(b1.tiempo)?" now":"");
-              val.textContent = b1 ? fmtTime(b1.tiempo)+(s.buses[1]?` · siguiente ${fmtTime(s.buses[1].tiempo)}`:"") : "Sin buses informados ahora";
-              btn.textContent="Actualizar";
-            }catch(x){ val.textContent="No pude obtener el tiempo"; }
-            btn.disabled=false;
-          };
-          eta.append(btn,val); body.appendChild(eta);
-        }
+        if(l.duration<45) return;
+        const last=j===it.legs.length-1;
+        const w=document.createElement("div"); w.className="tw";
+        w.innerHTML=WALK_SVG+'<span></span>';
+        w.lastChild.textContent=`Camina ${Math.max(1,Math.round(l.duration/60))} min${last?" hasta tu destino":""} · ${Math.round(l.distance/10)*10} m`;
+        steps.appendChild(w); return;
       }
-      st.append(ico,body); steps.appendChild(st);
+      const isBus=l.mode==="BUS", r=(l.routeShortName||"").toUpperCase();
+      const a=splitStop(l.from.name), b=splitStop(l.to.name);
+      const col = isBus ? (COLORS[r]||color(r)) : "#"+(l.routeColor||"555");
+      const blk=document.createElement("div"); blk.className="tb"; blk.style.setProperty("--lc", col);
+      blk.innerHTML=`<div class="trow2 on"><span class="lbl">Sube</span><span class="stp"><b></b><small></small></span><span class="hr"></span></div>
+        <div class="tride"><span class="rchip"></span><span class="rdir"></span></div>
+        <div class="trow2 off"><span class="lbl">Baja</span><span class="stp"><b></b><small></small></span><span class="hr"></span></div>`;
+      const [on,off]=blk.querySelectorAll(".trow2");
+      on.querySelector("b").textContent = isBus ? (a.code||a.name) : a.name.replace(/ L\d\w?$/,"");
+      on.querySelector("small").textContent = isBus ? shortStop(a.name) : "";
+      on.querySelector(".hr").textContent = hhmm(l.startTime);
+      off.querySelector("b").textContent = isBus ? (b.code||b.name) : b.name.replace(/ L\d\w?$/,"");
+      off.querySelector("small").textContent = isBus ? shortStop(b.name) : "";
+      off.querySelector(".hr").textContent = hhmm(l.endTime);
+      blk.querySelector(".rchip").appendChild(routeChip(l));
+      blk.querySelector(".rdir").textContent = `${isBus?"hacia":"dirección"} ${(l.headsign||"").replace(/\b\w/g,c=>c.toUpperCase())} · ${Math.max(1,Math.round(l.duration/60))} min`;
+      if(isBus && a.code){ const e=document.createElement("div"); e.dataset.code=a.code; e.dataset.route=r; blk.querySelector(".tride").after(e); }
+      if(!isBus) on.querySelector("small").textContent="Metro";
+      if(!isBus) off.querySelector("small").textContent="Metro";
+      steps.appendChild(blk);
     });
-    head.onclick=()=>{ steps.hidden=!steps.hidden; head.setAttribute("aria-expanded", !steps.hidden); };
+    head.onclick=()=>{
+      const open=steps.hidden; steps.hidden=!open; head.setAttribute("aria-expanded",open); card.classList.toggle("open",open);
+      if(open && !loaded){ loaded=true; steps.querySelectorAll("[data-route]").forEach(e=>etaFill(e.dataset.code,e.dataset.route,e)); }
+    };
     card.append(head,steps); box.appendChild(card);
   });
 }

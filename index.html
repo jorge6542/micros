@@ -1227,12 +1227,14 @@ $("mapUse").onclick=async ()=>{
     const s=p.street||p.name; if(s) nombre=(p.housenumber?`${s} ${p.housenumber}`:`Cerca de ${s}`); }catch(e){}
   mapd.close(); cb({nombre, lat:ll.lat, lon:ll.lng});
 };
-document.querySelectorAll(".pickbtn").forEach(b=>b.onclick=()=>{
+document.querySelectorAll(".pickbtn").forEach(b=>b.onclick=async ()=>{
   const id=b.dataset.for, key=id==="tFrom"?"from":"to"; $("tSug").hidden=true;
   const cur=place[key];
-  openMap({title: key==="from"?"¿Desde dónde sales?":"¿A dónde vas?", sub:"Toca el mapa para marcar el punto", stops: cur?[{lat:cur.lat,lon:cur.lon,label:"Aquí"}]:[],
+  await openMap({title: key==="from"?"¿Desde dónde sales?":"¿A dónde vas?", sub:"Toca el mapa para marcar el punto", fit: cur?[[cur.lat,cur.lon],[cur.lat+0.004,cur.lon+0.004],[cur.lat-0.004,cur.lon-0.004]]:null,
     onPick: pl=>{ place[key]=pl; $(id).value=pl.nombre; }});
-  $("mapHint").textContent="Toca el mapa donde quieres marcar el punto.";
+  // el punto anterior es el mismo marcador: al tocar otro lugar se mueve, no se duplica
+  if(cur&&LMAP){ setPick(L.latLng(cur.lat,cur.lon)); $("mapHint").textContent="Toca otro lugar para cambiar el punto."; }
+  else $("mapHint").textContent="Toca el mapa donde quieres marcar el punto.";
 });
 mapd.addEventListener("close", ()=>{ stopWatch(); stopLive(); });
 mapd.addEventListener("click", e=>{ if(e.target===mapd) mapd.close(); });

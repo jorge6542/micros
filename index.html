@@ -308,6 +308,44 @@ body.sorting{-webkit-user-select:none;user-select:none}
 .uempty{color:var(--muted);font-size:13.5px;padding:2px 2px 6px}
 
 @media (max-width:400px){.add,.share{width:40px;height:40px}.add{font-size:26px}.brand{gap:8px}.topbtns{gap:6px}}
+.homerow{display:grid;grid-template-columns:minmax(0,1fr) 96px;gap:10px;align-items:stretch}
+.homerow .lost{min-width:0}
+.homerow .lroute{width:52px;height:34px}
+.homerow .ltext b{font-size:17px}
+@media (max-width:380px){.homerow .lroute{display:none}}
+.maptile{--mt-bg:#EAF0EC;--mt-park:#CFE6C8;--mt-road:#fff;position:relative;border:0;padding:0;border-radius:18px;overflow:hidden;cursor:pointer;min-height:84px;
+  box-shadow:0 10px 22px -12px rgba(10,25,40,.6),0 0 0 3px var(--plate);background:var(--mt-bg)}
+.maptile svg{position:absolute;inset:0;width:100%;height:100%}
+.maptile .mtlbl{position:absolute;left:7px;bottom:7px;background:#13202B;color:#fff;font:800 12px var(--f-display);padding:4px 8px 3px;border-radius:8px}
+.maptile .mtme{animation:mtpulse 2.2s ease-in-out infinite;transform-origin:47px 50px}
+@keyframes mtpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}
+.maptile:active{transform:scale(.96)}
+.maptile:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .maptile{--mt-bg:#1F2D38;--mt-park:#24402F;--mt-road:#33475A}}
+:root[data-theme="dark"] .maptile{--mt-bg:#1F2D38;--mt-park:#24402F;--mt-road:#33475A}
+/* mapa: panel de paradero y micros en vivo */
+.mappanel{display:flex;flex-direction:column;gap:9px}
+.mappanel:empty{display:none}
+.mp-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.mp-head b{font:700 20px var(--f-code)}
+.mp-head span{font:800 11.5px var(--f-display);color:var(--muted);letter-spacing:.05em;text-transform:uppercase}
+.mp-row{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;background:var(--sky);border-radius:12px;padding:9px 10px}
+.mp-row .chip{font-size:14px;padding:4px 9px 2px;min-width:3em;text-align:center}
+.mp-row small{color:var(--muted);font-size:12.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-row .tt{text-align:right}
+.mp-row .tt b{display:block;font:900 16px var(--f-display);white-space:nowrap}
+.mp-row .tt b.now{color:var(--band)}
+.mp-live{border:0;background:var(--ink);color:var(--sky);border-radius:8px;padding:5px 8px 4px;font:800 11.5px var(--f-display);cursor:pointer;margin-top:4px;display:inline-flex;align-items:center;gap:5px}
+.mp-live i{width:7px;height:7px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
+.mp-note{margin:0;font-size:12.5px;color:var(--muted);background:var(--sky);border-radius:10px;padding:9px 11px;line-height:1.4}
+.mp-note b{color:var(--plate-ink)}
+.mp-back{align-self:flex-start;padding:0}
+.busmk{position:relative;width:44px;height:44px}
+.busmk .rot{position:absolute;left:7px;top:15px;width:30px;height:14px;transition:transform .9s linear}
+.busmk .rot svg{width:30px;height:14px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45))}
+.busmk .lab{position:absolute;left:50%;top:-8px;transform:translateX(-50%);background:#13202B;color:#fff;font:800 11px var(--f-display);padding:3px 6px 2px;border-radius:6px;white-space:nowrap}
+.stopicon.mine b{background:#E2382F}
+.stopicon.tap{cursor:pointer}
 /* premium */
 body.basic [data-pro]{position:relative}
 body.basic [data-pro] > :not(.lockb){filter:grayscale(.85) brightness(.8);opacity:.85}
@@ -398,6 +436,7 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
         <button class="add" id="addBtn" type="button" aria-label="Agregar paradero"><span>+</span></button>
       </div>
     </div>
+    <div class="homerow">
     <button class="lost" id="lostBtn" data-pro="Estoy perdido" type="button">
       <svg class="lroute" viewBox="0 0 64 40" aria-hidden="true">
         <path class="ldash" d="M8 30 C 20 30, 22 12, 34 12 S 48 22, 54 12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="1 5"/>
@@ -407,6 +446,22 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
       <span class="ltext"><b>Estoy perdido</b><small>¿Qué micro tomo?</small></span>
       <span class="lgo" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     </button>
+    <button class="maptile" id="mapTile" data-pro="El mapa" type="button" aria-label="Abrir el mapa de mis paraderos">
+      <svg viewBox="0 0 96 96" aria-hidden="true">
+        <rect width="96" height="96" fill="var(--mt-bg)"/>
+        <rect x="56" y="8" width="34" height="26" rx="4" fill="var(--mt-park)"/>
+        <rect x="6" y="66" width="26" height="22" rx="4" fill="var(--mt-park)"/>
+        <path d="M-5 32 L101 23" stroke="var(--mt-road)" stroke-width="8"/>
+        <path d="M-5 64 L101 72" stroke="var(--mt-road)" stroke-width="6"/>
+        <path d="M30 -5 L36 101" stroke="var(--mt-road)" stroke-width="6"/>
+        <path d="M68 -5 L62 101" stroke="#FFD86B" stroke-width="8"/>
+        <g class="mtpin"><rect x="16" y="11" width="17" height="12" rx="2.5" fill="#E2382F"/><rect x="23.5" y="23" width="2" height="7" fill="#55687A"/></g>
+        <g class="mtpin p2"><rect x="70" y="44" width="17" height="12" rx="2.5" fill="#E2382F"/><rect x="77.5" y="56" width="2" height="7" fill="#55687A"/></g>
+        <circle class="mtme" cx="47" cy="50" r="6.5" fill="#1e88e5" stroke="#fff" stroke-width="2.6"/>
+      </svg>
+      <span class="mtlbl">Mapa</span>
+    </button>
+    </div>
   </header>
 
   <section class="empty" id="empty" hidden>
@@ -527,6 +582,7 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
       <button class="me" id="mapMe" type="button" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3" stroke="currentColor" stroke-width="2"/></svg></button>
     </div>
     <p class="maphint" id="mapHint"></p>
+    <div class="mappanel" id="mapPanel"></div>
     <button class="btn primary" id="mapUse" type="button" hidden>Usar este punto</button>
   </div>
 </dialog>
@@ -1107,10 +1163,10 @@ function decodePoly(str){
   while(i<str.length){ for(const k of [0,1]){ let b,sh=0,res=0; do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<sh; sh+=5; }while(b>=32); const d=(res&1)?~(res>>1):(res>>1); if(k===0) lat+=d; else lng+=d; } out.push([lat/1e5,lng/1e5]); }
   return out;
 }
-function stopIcon(label, off){ return L.divIcon({className:"", html:`<div class="stopicon${off?" off":""}"><b></b><i></i></div>`.replace("<b></b>","<b>"+String(label).replace(/[<>&]/g,"")+"</b>"), iconSize:[60,30], iconAnchor:[30,30]}); }
+function stopIcon(label, off, tap){ return L.divIcon({className:"", html:`<div class="stopicon${off?" off":""}${tap?" tap":""}"><b></b><i></i></div>`.replace("<b></b>","<b>"+String(label).replace(/[<>&]/g,"")+"</b>"), iconSize:[60,30], iconAnchor:[30,30]}); }
 let pickCb=null, pickMarker=null;
 async function openMap(opts){
-  pickCb=opts.onPick||null; $("mapUse").hidden=true;
+  pickCb=opts.onPick||null; $("mapUse").hidden=true; stopLive(); $("mapPanel").innerHTML=opts.panel||"";
   $("mapTitle").textContent=opts.title||"Mapa"; $("mapSub").textContent=opts.sub||""; $("mapHint").textContent="Buscando tu ubicación…";
   if(!mapd.open) mapd.showModal();
   try{ await loadLeaflet(); }catch(e){ $("mapHint").textContent="No pude cargar el mapa. Revisa tu internet."; return; }
@@ -1125,8 +1181,10 @@ async function openMap(opts){
   const pts=[];
   (opts.lines||[]).forEach(l=>{ const ll=decodePoly(l.points); pts.push(...ll);
     L.polyline(ll,{color:l.color, weight:l.walk?4:6, opacity:.9, dashArray:l.walk?"2 8":null, lineCap:"round"}).addTo(layerGroup); });
-  (opts.stops||[]).forEach(s=>{ pts.push([s.lat,s.lon]); L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off), interactive:false}).addTo(layerGroup); });
-  setTimeout(()=>{ LMAP.invalidateSize(); if(pts.length>1) LMAP.fitBounds(pts,{padding:[30,30]}); else if(pts.length) LMAP.setView(pts[0],17); else LMAP.setView([-33.45,-70.6],12); },60);
+  (opts.stops||[]).forEach(s=>{ pts.push([s.lat,s.lon]);
+    const m=L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off,!!s.onClick), interactive:!!s.onClick, zIndexOffset:s.onClick?500:0}).addTo(layerGroup);
+    if(s.onClick) m.on("click", s.onClick); });
+  setTimeout(()=>{ LMAP.invalidateSize(); if(opts.fit&&opts.fit.length>1) LMAP.fitBounds(opts.fit,{padding:[40,40]}); else if(pts.length>1) LMAP.fitBounds(pts,{padding:[30,30]}); else if(pts.length) LMAP.setView(pts[0],17); else LMAP.setView([-33.45,-70.6],12); },60);
   startWatch(pts);
 }
 function startWatch(pts){
@@ -1164,9 +1222,115 @@ document.querySelectorAll(".pickbtn").forEach(b=>b.onclick=()=>{
     onPick: pl=>{ place[key]=pl; $(id).value=pl.nombre; }});
   $("mapHint").textContent="Toca el mapa donde quieres marcar el punto.";
 });
-mapd.addEventListener("close", stopWatch);
+mapd.addEventListener("close", ()=>{ stopWatch(); stopLive(); });
 mapd.addEventListener("click", e=>{ if(e.target===mapd) mapd.close(); });
 $("mapMe").onclick=()=>{ if(meMarker){ LMAP.setView(meMarker.getLatLng(),17); } else $("mapHint").textContent="Todavía no encuentro tu ubicación…"; };
+
+/* --- Mapa de mis paraderos --- */
+async function openMyMap(){
+  await getData();
+  const list=stops.map(s=>({s, d:DATA&&DATA[s[0]]})).filter(x=>x.d&&x.d[2]!=null);
+  await openMap({title:"Mis paraderos", sub:"", panel:'<p class="mp-note">Toca un paradero para ver sus micros.</p>',
+    stops:list.map(x=>({lat:x.d[2], lon:x.d[3], label:x.s[1]||x.s[0], onClick:()=>stopPanel(x.s)}))});
+  $("mapHint").textContent="";
+}
+$("mapTile").onclick=openMyMap;
+
+function etaSecs(t){
+  if(!t) return null; if(/llegando/i.test(t)) return 45;
+  let m=t.match(/entre\s+(\d+)\s+y\s+(\d+)/i); if(m) return (+m[1]+ +m[2])/2*60;
+  m=t.match(/m[aá]s de\s+(\d+)/i); if(m) return (+m[1]+4)*60;
+  m=t.match(/menos de\s+(\d+)/i); if(m) return +m[1]/2*60;
+  m=t.match(/(\d+)/); return m? +m[1]*60 : null;
+}
+async function stopPanel(s){
+  const [code,name,mine]=s; stopLive();
+  const box=$("mapPanel");
+  box.innerHTML='<button class="linkbtn mp-back" type="button">‹ Mis paraderos</button><div class="mp-head"><b></b><span></span></div><div class="skel"></div>';
+  box.querySelector(".mp-back").onclick=()=>{ box.innerHTML='<p class="mp-note">Toca un paradero para ver sus micros.</p>'; };
+  box.querySelector(".mp-head b").textContent=code; box.querySelector(".mp-head span").textContent=name||"";
+  let d; try{ d=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){ d={}; }
+  const sk=box.querySelector(".skel"); if(!sk) return; sk.remove();
+  let list=d.servicios||[]; if(mine&&mine.length) list=list.filter(x=>mine.includes(String(x.micro).toUpperCase()));
+  if(!list.length){ box.insertAdjacentHTML("beforeend",'<p class="mp-note">No hay micros informadas ahora.</p>'); return; }
+  list.forEach(sv=>{
+    const r=String(sv.micro).toUpperCase(), b1=sv.buses&&sv.buses[0];
+    const row=document.createElement("div"); row.className="mp-row";
+    const chip=document.createElement("span"); chip.className="chip auto"; chip.textContent=r; chip.style.background=COLORS[r]||sv.color||color(r); if(DARK_TEXT.has(r)) chip.style.color="#1C1500";
+    const mid=document.createElement("div"); mid.innerHTML="<small></small>"; mid.firstChild.textContent=sv.destino?("Hacia "+sv.destino.replace(/\b\w/g,c=>c.toUpperCase())):"";
+    if(b1){ const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"; lv.innerHTML="<i></i>Ver en vivo"; lv.onclick=()=>openLive(code,name,r); mid.appendChild(document.createElement("br")); mid.appendChild(lv); }
+    const tt=document.createElement("div"); tt.className="tt"; tt.innerHTML="<b></b>"; tt.firstChild.textContent=b1?fmtTime(b1.tiempo):"Sin buses"; if(b1&&/llegando/i.test(b1.tiempo)) tt.firstChild.className="now";
+    row.append(chip,mid,tt); box.appendChild(row);
+  });
+}
+
+/* --- Micros en vivo (posición aproximada) --- */
+let live=null;
+function stopLive(){ if(live){ clearInterval(live.tick); clearInterval(live.poll); live.markers.forEach(m=>m.remove()); live=null; } }
+function pointAt(p, along){
+  if(along<=p[0][2]) return {ll:[p[0][0],p[0][1]], brg:brg(p[0],p[1])};
+  let lo=0, hi=p.length-1; if(along>=p[hi][2]) return {ll:[p[hi][0],p[hi][1]], brg:brg(p[hi-1],p[hi])};
+  while(hi-lo>1){ const m=(lo+hi)>>1; if(p[m][2]<=along) lo=m; else hi=m; }
+  const a=p[lo], b=p[hi], t=(along-a[2])/Math.max(1,b[2]-a[2]);
+  return {ll:[a[0]+(b[0]-a[0])*t, a[1]+(b[1]-a[1])*t], brg:brg(a,b)};
+}
+function brg(a,b){ const k=Math.PI/180, y=Math.sin((b[1]-a[1])*k)*Math.cos(b[0]*k), x=Math.cos(a[0]*k)*Math.sin(b[0]*k)-Math.sin(a[0]*k)*Math.cos(b[0]*k)*Math.cos((b[1]-a[1])*k); return (Math.atan2(y,x)/k+360)%360; }
+function busSvg(col, dark){
+  return `<svg viewBox="0 0 30 14"><rect x="0.5" y="0.5" width="29" height="13" rx="3.5" fill="${col}" stroke="#fff" stroke-width="1"/><rect x="24" y="2.2" width="4" height="9.6" rx="1.4" fill="${dark?"#3a2a00":"#0b2a3a"}" opacity=".75"/><rect x="4" y="2.2" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="11" y="2.2" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="4" y="8.8" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="11" y="8.8" width="5" height="3" rx="1" fill="#fff" opacity=".55"/></svg>`;
+}
+async function openLive(code, name, route){
+  const col=COLORS[route]||color(route);
+  let data; try{ data=await (await fetch("rutas/"+route.replace(/[^A-Z0-9]/g,"_")+".json")).json(); }catch(e){ show("No tengo el recorrido de la "+route); return; }
+  const dir=(data.d||[]).find(x=>x.st.some(s=>s[0]===code)); if(!dir){ show("No encontré a la "+route+" en ese paradero"); return; }
+  const stopAlong=dir.st.find(s=>s[0]===code)[1];
+  await getData();
+  const myStop=DATA&&DATA[code];
+  let first=null; try{ first=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){}
+  const fsv=first&&(first.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
+  const far=Math.max(1500,...((fsv&&fsv.buses)||[]).map(b=>(b.metros||0)+400));
+  const seg=dir.p.filter(x=>x[2]>=stopAlong-far&&x[2]<=stopAlong+300).map(x=>[x[0],x[1]]);
+  await openMap({title:"", sub:"", fit:seg, stops: myStop?[{lat:myStop[2],lon:myStop[3],label:name||code}]:[]});
+  $("mapTitle").innerHTML=""; const ch=document.createElement("span"); ch.className="chip auto"; ch.textContent=route; ch.style.background=col; if(DARK_TEXT.has(route)) ch.style.color="#1C1500"; ch.style.marginRight="8px"; $("mapTitle").append(ch, document.createTextNode("hacia "+(dir.h||"")));
+  $("mapSub").textContent="Va a "+(name||code)+" · "+code;
+  const line=dir.p.map(x=>[x[0],x[1]]);
+  // ruta completa de fondo y tramo que falta hasta tu paradero más marcado
+  L.polyline(line,{color:col,weight:6,opacity:.28,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
+  const upto=dir.p.filter(x=>x[2]<=stopAlong).map(x=>[x[0],x[1]]);
+  L.polyline(upto,{color:col,weight:6,opacity:.85,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
+  dir.st.forEach(([c])=>{ const d=DATA&&DATA[c]; if(d&&d[2]!=null&&c!==code) L.circleMarker([d[2],d[3]],{radius:3.5,color:"#fff",weight:1.5,fillColor:col,fillOpacity:1}).addTo(layerGroup); });
+  const box=$("mapPanel");
+  box.innerHTML='<button class="linkbtn mp-back" type="button">‹ Mis paraderos</button><div id="liveRows"></div><p class="mp-note"><b>Ubicación aproximada.</b> RED informa a qué distancia viene cada micro, no su GPS. La app la dibuja sobre su recorrido según esa distancia.</p>';
+  box.querySelector(".mp-back").onclick=openMyMap;
+  live={markers:[], buses:[], tick:null, poll:null};
+  const refresh=async ()=>{
+    let d; try{ d=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){ return; }
+    if(!live) return;
+    const sv=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
+    const bs=(sv&&sv.buses||[]).filter(b=>b.metros!=null);
+    const rows=$("liveRows"); if(rows){ rows.innerHTML=""; if(!bs.length) rows.innerHTML='<p class="mp-note">Ahora no hay micros '+route+' informadas hacia este paradero.</p>';
+      bs.forEach((b,i)=>{ const r=document.createElement("div"); r.className="mp-row"; const c=ch.cloneNode(true); c.style.marginRight="0";
+        const m=document.createElement("small"); m.textContent=(i?"Siguiente":"Próxima")+" · a "+(b.metros<1000?Math.round(b.metros/10)*10+" m":(b.metros/1000).toFixed(1).replace(".",",")+" km");
+        const t=document.createElement("div"); t.className="tt"; t.innerHTML="<b></b>"; t.firstChild.textContent=fmtTime(b.tiempo); if(/llegando/i.test(b.tiempo)) t.firstChild.className="now";
+        r.append(c,m,t); rows.appendChild(r); }); }
+    bs.forEach((b,i)=>{
+      const target=Math.max(0,stopAlong-b.metros), secs=etaSecs(b.tiempo)||300;
+      let bus=live.buses[i];
+      if(!bus){ const mk=L.marker([0,0],{icon:L.divIcon({className:"",html:`<div class="busmk"><div class="rot">${busSvg(col,DARK_TEXT.has(route))}</div><span class="lab"></span></div>`,iconSize:[44,44],iconAnchor:[22,22]}),zIndexOffset:900,interactive:false}).addTo(layerGroup);
+        bus=live.buses[i]={mk, along:target}; live.markers.push(mk); }
+      bus.target=target; bus.speed=b.metros/Math.max(30,secs); bus.label=fmtTime(b.tiempo);
+      if(Math.abs(bus.along-target)>800) bus.along=target;
+    });
+    live.buses.slice(bs.length).forEach(b=>{ b.mk.remove(); }); live.buses.length=Math.min(live.buses.length,bs.length);
+  };
+  const draw=()=>{ if(!live) return; live.buses.forEach(b=>{
+      // se acerca suave a la posición informada y luego sigue avanzando a su velocidad estimada
+      b.along += (b.target-b.along)*0.25; b.target=Math.min(stopAlong-5, b.target+b.speed); 
+      const pt=pointAt(dir.p, b.along); b.mk.setLatLng(pt.ll);
+      const el=b.mk.getElement(); if(el){ el.querySelector(".rot").style.transform=`rotate(${pt.brg-90}deg)`; el.querySelector(".lab").textContent=b.label; } }); };
+  await refresh(); draw();
+
+  live.tick=setInterval(draw,1000); live.poll=setInterval(refresh,30000);
+}
 
 function itinMap(it){
   const lines=[], stopsOn=[];

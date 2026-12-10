@@ -382,6 +382,8 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
 .tlist{display:flex;flex-direction:column;gap:10px;overflow-y:auto;-webkit-overflow-scrolling:touch;min-height:90px}
 .trow{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;background:var(--sky);border-radius:12px;padding:12px}
 .trow .chip{font-size:15px;padding:6px 10px 4px;min-width:3.2em;text-align:center}
+.tdest .mp-live{margin:0 0 3px}
+.tdest > span{display:block}
 .tdest{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tdest b{display:block;color:var(--plate-ink);font-size:14px}
 .ttime{text-align:right;font-variant-numeric:tabular-nums}
@@ -1190,7 +1192,7 @@ async function openMap(opts){
   (opts.lines||[]).forEach(l=>{ const ll=decodePoly(l.points); pts.push(...ll);
     L.polyline(ll,{color:l.color, weight:l.walk?4:6, opacity:.9, dashArray:l.walk?"2 8":null, lineCap:"round"}).addTo(layerGroup); });
   (opts.stops||[]).forEach(s=>{ pts.push([s.lat,s.lon]);
-    const m=L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off,!!s.onClick), interactive:!!s.onClick, zIndexOffset:s.onClick?500:0}).addTo(layerGroup);
+    const m=L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off,!!s.onClick), interactive:!!s.onClick, zIndexOffset:s.top?1200:s.onClick?500:0}).addTo(layerGroup);
     if(s.onClick) m.on("click", s.onClick); });
   if(opts.goal){ pts.push([opts.goal.lat,opts.goal.lon]);
     L.marker([opts.goal.lat,opts.goal.lon],{icon:L.divIcon({className:"",html:goalSvg(),iconSize:[30,36],iconAnchor:opts.goal.side?[-(String(opts.goal.side).length*4.9+5),40]:[3,35]}),zIndexOffset:800,interactive:false}).addTo(layerGroup); }
@@ -1297,6 +1299,7 @@ async function openLive(code, name, route, destino){
   const dn=norm(destino), words=dn.split(/\s+/).filter(w=>w.length>3);
   const dir=cands.find(x=>norm(x.h)===dn)||cands.find(x=>words.some(w=>norm(x.h).includes(w)))||cands[0]; if(!dir){ show("No encontré a la "+route+" en ese paradero"); return; }
   const stopAlong=dir.st.find(s=>s[0]===code)[1];
+  const onRoute=new Set(dir.st.map(s=>s[0]));
   await getData();
   const myStop=DATA&&DATA[code];
   let first=null; try{ first=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){}
@@ -1304,7 +1307,10 @@ async function openLive(code, name, route, destino){
   const far=Math.max(1500,...((fsv&&fsv.buses)||[]).map(b=>(b.metros||0)+400));
   const hayBus=((fsv&&fsv.buses)||[]).some(b=>b.metros!=null);
   const seg=hayBus? dir.p.filter(x=>x[2]>=stopAlong-far&&x[2]<=stopAlong+300).map(x=>[x[0],x[1]]) : dir.p.map(x=>[x[0],x[1]]);
-  await openMap({title:"", sub:"", fit:seg, stops: myStop?[{lat:myStop[2],lon:myStop[3],label:name||code}]:[]});
+  // tus otros paraderos guardados por los que pasa esta micro (en oscuro)
+  const otros=stops.filter(s=>s[0]!==code&&onRoute.has(s[0])).map(s=>({s,d:DATA&&DATA[s[0]]})).filter(x=>x.d&&x.d[2]!=null)
+    .map(x=>({lat:x.d[2],lon:x.d[3],label:x.s[1]||x.s[0],off:true}));
+  await openMap({title:"", sub:"", fit:seg, stops: otros.concat(myStop?[{lat:myStop[2],lon:myStop[3],label:name||code,top:true}]:[])});
   $("mapTitle").innerHTML=""; const ch=document.createElement("span"); ch.className="chip auto"; ch.textContent=route; ch.style.background=col; if(DARK_TEXT.has(route)) ch.style.color="#1C1500"; ch.style.marginRight="8px"; $("mapTitle").append(ch, document.createTextNode("hacia "+(dir.h||"")));
   $("mapSub").textContent="Va a "+(name||code)+" · "+code;
   const line=dir.p.map(x=>[x[0],x[1]]);
@@ -1424,7 +1430,11 @@ async function loadTimes(){
       chip.style.background = COLORS[mic] || s.color || color(mic); if(DARK_TEXT.has(mic)) chip.style.color = "#1C1500";
       const dest = document.createElement("div"); dest.className = "tdest";
       dest.innerHTML = "<b></b><span></span>";
-      dest.querySelector("b").textContent = s.destino ? "Hacia " + s.destino.replace(/\b\w/g,c=>c.toUpperCase()) : "";
+      { const enVivo=(s.buses||[]).some(b=>b.metros!=null);
+        const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"+(enVivo?"":" route"); lv.dataset.pro="El mapa";
+        lv.innerHTML=enVivo?"<i></i>Ver en vivo":"<i></i>Ver recorrido";
+        lv.onclick=()=>openLive(code, tStop&&tStop[1], mic, s.destino);
+        dest.querySelector("b").replaceWith(lv); }
       const b1 = s.buses && s.buses[0], b2 = s.buses && s.buses[1];
       dest.querySelector("span").textContent = b1 ? fmtDist(b1.metros) : "";
       const tm = document.createElement("div"); tm.className = "ttime";

@@ -1318,7 +1318,9 @@ async function openLive(code, name, route, destino){
   const line=dir.p.map(x=>[x[0],x[1]]);
   // ruta completa de fondo y tramo que falta hasta tu paradero más marcado
   L.polyline(line,{color:col,weight:6,opacity:.28,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
+  // tramo hasta tu paradero: los vértices previos + el punto exacto del paradero sobre la línea
   const upto=dir.p.filter(x=>x[2]<=stopAlong).map(x=>[x[0],x[1]]);
+  upto.push(pointAt(dir.p, stopAlong).ll);
   L.polyline(upto,{color:col,weight:6,opacity:.85,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
   const dots=L.layerGroup();
   dir.st.forEach(([c])=>{ const d=DATA&&DATA[c]; if(d&&d[2]!=null&&c!==code) L.circleMarker([d[2],d[3]],{radius:3.5,color:"#fff",weight:1.5,fillColor:col,fillOpacity:1}).addTo(dots); });

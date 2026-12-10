@@ -384,12 +384,12 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
 .trow .chip{font-size:15px;padding:6px 10px 4px;min-width:3.2em;text-align:center}
 .tdest .mp-live{margin:0 0 3px}
 .tdest > span{display:block}
-.tdest{font-size:13px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdest{font-size:13px;color:var(--muted);min-width:max-content;white-space:nowrap}
 .tdest b{display:block;color:var(--plate-ink);font-size:14px}
-.ttime{text-align:right;font-variant-numeric:tabular-nums}
+.ttime{text-align:right;font-variant-numeric:tabular-nums;min-width:0}
 .t1{font:900 20px/1.1 var(--f-display);white-space:nowrap}
 .t1.now{color:var(--band)}
-.t2{font-size:12px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.t2{font-size:12px;color:var(--muted);margin-top:3px;text-wrap:balance}
 .tnone{font-size:14px;color:var(--muted);font-weight:700}
 .tmsg{color:var(--muted);text-align:center;padding:22px 8px;font-size:15px;line-height:1.4}
 .tfoot{display:flex;justify-content:space-between;align-items:center;gap:12px}
@@ -1394,8 +1394,10 @@ function fmtTime(t){
   if(!t) return "";
   const m = t.match(/entre\s+(\d+)\s+y\s+(\d+)\s*min/i);
   if(m) return `${m[1]}–${m[2]} min`;
+  const m3 = t.match(/menos de\s+(\d+)/i);
+  if(m3) return `< ${m3[1]} min`;
   const m2 = t.match(/m[aá]s de\s+(\d+)/i);
-  if(m2) return `Más de ${m2[1]} min`;
+  if(m2) return `+${m2[1]} min`;
   return t.replace(/^menos de/i,"Menos de").replace(/\s+/g," ").trim();
 }
 function fmtDist(m){ return m==null ? "" : m<1000 ? `a ${Math.round(m/10)*10} m` : `a ${(m/1000).toFixed(1).replace(".",",")} km`; }
@@ -1434,7 +1436,7 @@ async function loadTimes(){
       dest.innerHTML = "<b></b><span></span>";
       { const enVivo=(s.buses||[]).some(b=>b.metros!=null);
         const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"+(enVivo?"":" route"); lv.dataset.pro="El mapa";
-        lv.innerHTML=enVivo?"<i></i>Ver en vivo":"<i></i>Ver recorrido";
+        lv.innerHTML=enVivo?"<i></i>En vivo":"<i></i>Recorrido";
         lv.onclick=()=>openLive(code, tStop&&tStop[1], mic, s.destino);
         dest.querySelector("b").replaceWith(lv); }
       const b1 = s.buses && s.buses[0], b2 = s.buses && s.buses[1];

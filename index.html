@@ -1367,7 +1367,7 @@ function itinMap(it){
 async function stopMap(code, name){
   await getData(); const d=DATA&&DATA[code];
   if(!d||d[2]==null){ show("No tengo la ubicación de ese paradero"); return; }
-  openMap({title:code, sub:name||d[0], stops:[{lat:d[2],lon:d[3],label:code}], goal:{lat:d[2],lon:d[3],side:code}, onFirstFix: async ll=>{
+  openMap({title:code, sub:name||d[0], stops:[{lat:d[2],lon:d[3],label:code}], onFirstFix: async ll=>{
     try{
       const {date,time}=santiagoNow();
       const j=await (await afetch(`${OTP}?date=${date}&mode=WALK&time=${time}&fromPlace=${ll[0]},${ll[1]}&toPlace=${d[2]},${d[3]}&numItineraries=1`)).json();

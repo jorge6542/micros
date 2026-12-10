@@ -266,6 +266,7 @@ body.sorting{-webkit-user-select:none;user-select:none}
 .me{position:absolute;right:10px;bottom:10px;z-index:500;width:44px;height:44px;border-radius:50%;border:0;background:var(--plate);color:#1e88e5;box-shadow:0 4px 14px rgba(0,0,0,.3);display:grid;place-items:center;cursor:pointer}
 .me svg{width:24px;height:24px}
 .maphint{margin:0;font-size:13.5px;color:var(--muted)}
+.goal{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));overflow:visible}
 .medot{width:18px;height:18px;border-radius:50%;background:#1e88e5;border:3px solid #fff;box-shadow:0 0 0 0 rgba(30,136,229,.5);animation:pulse 2s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(30,136,229,.55)}70%{box-shadow:0 0 0 14px rgba(30,136,229,0)}100%{box-shadow:0 0 0 0 rgba(30,136,229,0)}}
 .stopicon{display:flex;flex-direction:column;align-items:center}
@@ -336,6 +337,7 @@ body.sorting{-webkit-user-select:none;user-select:none}
 .mp-row .tt b{display:block;font:900 16px var(--f-display);white-space:nowrap}
 .mp-row .tt b.now{color:var(--band)}
 .mp-live{border:0;background:var(--ink);color:var(--sky);border-radius:8px;padding:5px 8px 4px;font:800 11.5px var(--f-display);cursor:pointer;margin-top:4px;display:inline-flex;align-items:center;gap:5px}
+.mp-live.route i{background:transparent;box-shadow:none;border:2px solid currentColor;width:8px;height:8px;border-radius:2px;transform:rotate(45deg)}
 .mp-live i{width:7px;height:7px;border-radius:50%;background:#2ecc71;box-shadow:0 0 0 3px rgba(46,204,113,.25)}
 .mp-note{margin:0;font-size:12.5px;color:var(--muted);background:var(--sky);border-radius:10px;padding:9px 11px;line-height:1.4}
 .mp-note b{color:var(--plate-ink)}
@@ -1163,6 +1165,12 @@ function decodePoly(str){
   while(i<str.length){ for(const k of [0,1]){ let b,sh=0,res=0; do{ b=str.charCodeAt(i++)-63; res|=(b&31)<<sh; sh+=5; }while(b>=32); const d=(res&1)?~(res>>1):(res>>1); if(k===0) lat+=d; else lng+=d; } out.push([lat/1e5,lng/1e5]); }
   return out;
 }
+function goalSvg(){
+  let c=""; for(let y=0;y<3;y++) for(let x=0;x<4;x++) if((x+y)%2===0) c+=`<rect x="${4+x*5.5}" y="${2+y*5}" width="5.5" height="5" fill="#13202B"/>`;
+  return `<svg class="goal" width="30" height="36" viewBox="0 0 30 36"><defs><clipPath id="gf"><path d="M4 2 Q11 -1 17 2 T26 2 V17 Q20 14 15 17 T4 17Z"/></clipPath></defs>
+  <path d="M4 2 Q11 -1 17 2 T26 2 V17 Q20 14 15 17 T4 17Z" fill="#fff" stroke="#13202B" stroke-width="1.4"/><g clip-path="url(#gf)">${c}</g>
+  <rect x="2" y="1" width="2.6" height="34" rx="1.3" fill="#55687A"/><ellipse cx="3.3" cy="34.5" rx="4" ry="1.5" fill="rgba(0,0,0,.25)"/></svg>`;
+}
 function stopIcon(label, off, tap){ return L.divIcon({className:"", html:`<div class="stopicon${off?" off":""}${tap?" tap":""}"><b></b><i></i></div>`.replace("<b></b>","<b>"+String(label).replace(/[<>&]/g,"")+"</b>"), iconSize:[60,30], iconAnchor:[30,30]}); }
 let pickCb=null, pickMarker=null;
 async function openMap(opts){
@@ -1184,6 +1192,8 @@ async function openMap(opts){
   (opts.stops||[]).forEach(s=>{ pts.push([s.lat,s.lon]);
     const m=L.marker([s.lat,s.lon],{icon:stopIcon(s.label,s.off,!!s.onClick), interactive:!!s.onClick, zIndexOffset:s.onClick?500:0}).addTo(layerGroup);
     if(s.onClick) m.on("click", s.onClick); });
+  if(opts.goal){ pts.push([opts.goal.lat,opts.goal.lon]);
+    L.marker([opts.goal.lat,opts.goal.lon],{icon:L.divIcon({className:"",html:goalSvg(),iconSize:[30,36],iconAnchor:opts.goal.side?[-(String(opts.goal.side).length*4.9+5),40]:[3,35]}),zIndexOffset:800,interactive:false}).addTo(layerGroup); }
   setTimeout(()=>{ LMAP.invalidateSize(); if(opts.fit&&opts.fit.length>1) LMAP.fitBounds(opts.fit,{padding:[40,40]}); else if(pts.length>1) LMAP.fitBounds(pts,{padding:[30,30]}); else if(pts.length) LMAP.setView(pts[0],17); else LMAP.setView([-33.45,-70.6],12); },60);
   startWatch(pts);
 }
@@ -1258,7 +1268,8 @@ async function stopPanel(s){
     const row=document.createElement("div"); row.className="mp-row";
     const chip=document.createElement("span"); chip.className="chip auto"; chip.textContent=r; chip.style.background=COLORS[r]||sv.color||color(r); if(DARK_TEXT.has(r)) chip.style.color="#1C1500";
     const mid=document.createElement("div"); mid.innerHTML="<small></small>"; mid.firstChild.textContent=sv.destino?("Hacia "+sv.destino.replace(/\b\w/g,c=>c.toUpperCase())):"";
-    if(b1){ const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"; lv.innerHTML="<i></i>Ver en vivo"; lv.onclick=()=>openLive(code,name,r); mid.appendChild(document.createElement("br")); mid.appendChild(lv); }
+    { const enVivo=(sv.buses||[]).some(b=>b.metros!=null);
+      const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"+(enVivo?"":" route"); lv.innerHTML=enVivo?"<i></i>Ver en vivo":"<i></i>Ver recorrido"; lv.onclick=()=>openLive(code,name,r,sv.destino); mid.appendChild(document.createElement("br")); mid.appendChild(lv); }
     const tt=document.createElement("div"); tt.className="tt"; tt.innerHTML="<b></b>"; tt.firstChild.textContent=b1?fmtTime(b1.tiempo):"Sin buses"; if(b1&&/llegando/i.test(b1.tiempo)) tt.firstChild.className="now";
     row.append(chip,mid,tt); box.appendChild(row);
   });
@@ -1266,7 +1277,7 @@ async function stopPanel(s){
 
 /* --- Micros en vivo (posición aproximada) --- */
 let live=null;
-function stopLive(){ if(live){ clearInterval(live.tick); clearInterval(live.poll); live.markers.forEach(m=>m.remove()); live=null; } }
+function stopLive(){ if(live){ live.off&&live.off(); clearInterval(live.tick); clearInterval(live.poll); live.markers.forEach(m=>m.remove()); live=null; } }
 function pointAt(p, along){
   if(along<=p[0][2]) return {ll:[p[0][0],p[0][1]], brg:brg(p[0],p[1])};
   let lo=0, hi=p.length-1; if(along>=p[hi][2]) return {ll:[p[hi][0],p[hi][1]], brg:brg(p[hi-1],p[hi])};
@@ -1278,17 +1289,21 @@ function brg(a,b){ const k=Math.PI/180, y=Math.sin((b[1]-a[1])*k)*Math.cos(b[0]*
 function busSvg(col, dark){
   return `<svg viewBox="0 0 30 14"><rect x="0.5" y="0.5" width="29" height="13" rx="3.5" fill="${col}" stroke="#fff" stroke-width="1"/><rect x="24" y="2.2" width="4" height="9.6" rx="1.4" fill="${dark?"#3a2a00":"#0b2a3a"}" opacity=".75"/><rect x="4" y="2.2" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="11" y="2.2" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="4" y="8.8" width="5" height="3" rx="1" fill="#fff" opacity=".55"/><rect x="11" y="8.8" width="5" height="3" rx="1" fill="#fff" opacity=".55"/></svg>`;
 }
-async function openLive(code, name, route){
+async function openLive(code, name, route, destino){
   const col=COLORS[route]||color(route);
   let data; try{ data=await (await fetch("rutas/"+route.replace(/[^A-Z0-9]/g,"_")+".json")).json(); }catch(e){ show("No tengo el recorrido de la "+route); return; }
-  const dir=(data.d||[]).find(x=>x.st.some(s=>s[0]===code)); if(!dir){ show("No encontré a la "+route+" en ese paradero"); return; }
+  const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\(m\)|av\.|avenida/g,"").replace(/[^a-z0-9 ]/g," ").trim();
+  const cands=(data.d||[]).filter(x=>x.st.some(s=>s[0]===code));
+  const dn=norm(destino), words=dn.split(/\s+/).filter(w=>w.length>3);
+  const dir=cands.find(x=>norm(x.h)===dn)||cands.find(x=>words.some(w=>norm(x.h).includes(w)))||cands[0]; if(!dir){ show("No encontré a la "+route+" en ese paradero"); return; }
   const stopAlong=dir.st.find(s=>s[0]===code)[1];
   await getData();
   const myStop=DATA&&DATA[code];
   let first=null; try{ first=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){}
   const fsv=first&&(first.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
   const far=Math.max(1500,...((fsv&&fsv.buses)||[]).map(b=>(b.metros||0)+400));
-  const seg=dir.p.filter(x=>x[2]>=stopAlong-far&&x[2]<=stopAlong+300).map(x=>[x[0],x[1]]);
+  const hayBus=((fsv&&fsv.buses)||[]).some(b=>b.metros!=null);
+  const seg=hayBus? dir.p.filter(x=>x[2]>=stopAlong-far&&x[2]<=stopAlong+300).map(x=>[x[0],x[1]]) : dir.p.map(x=>[x[0],x[1]]);
   await openMap({title:"", sub:"", fit:seg, stops: myStop?[{lat:myStop[2],lon:myStop[3],label:name||code}]:[]});
   $("mapTitle").innerHTML=""; const ch=document.createElement("span"); ch.className="chip auto"; ch.textContent=route; ch.style.background=col; if(DARK_TEXT.has(route)) ch.style.color="#1C1500"; ch.style.marginRight="8px"; $("mapTitle").append(ch, document.createTextNode("hacia "+(dir.h||"")));
   $("mapSub").textContent="Va a "+(name||code)+" · "+code;
@@ -1297,17 +1312,21 @@ async function openLive(code, name, route){
   L.polyline(line,{color:col,weight:6,opacity:.28,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
   const upto=dir.p.filter(x=>x[2]<=stopAlong).map(x=>[x[0],x[1]]);
   L.polyline(upto,{color:col,weight:6,opacity:.85,lineCap:"round",lineJoin:"round"}).addTo(layerGroup);
-  dir.st.forEach(([c])=>{ const d=DATA&&DATA[c]; if(d&&d[2]!=null&&c!==code) L.circleMarker([d[2],d[3]],{radius:3.5,color:"#fff",weight:1.5,fillColor:col,fillOpacity:1}).addTo(layerGroup); });
+  const dots=L.layerGroup();
+  dir.st.forEach(([c])=>{ const d=DATA&&DATA[c]; if(d&&d[2]!=null&&c!==code) L.circleMarker([d[2],d[3]],{radius:3.5,color:"#fff",weight:1.5,fillColor:col,fillOpacity:1}).addTo(dots); });
+  const dotsZoom=()=>{ if(!live) return; if(LMAP.getZoom()>=15) layerGroup.addLayer(dots); else layerGroup.removeLayer(dots); };
+  LMAP.on("zoomend",dotsZoom);
   const box=$("mapPanel");
-  box.innerHTML='<button class="linkbtn mp-back" type="button">‹ Mis paraderos</button><div id="liveRows"></div><p class="mp-note"><b>Ubicación aproximada.</b> RED informa a qué distancia viene cada micro, no su GPS. La app la dibuja sobre su recorrido según esa distancia.</p>';
+  box.innerHTML='<button class="linkbtn mp-back" type="button">‹ Mis paraderos</button><div id="liveRows"></div><p class="mp-note mp-aprox"><b>Ubicación aproximada.</b> RED informa a qué distancia viene cada micro, no su GPS. La app la dibuja sobre su recorrido según esa distancia.</p>';
   box.querySelector(".mp-back").onclick=openMyMap;
-  live={markers:[], buses:[], tick:null, poll:null};
+  live={markers:[], buses:[], tick:null, poll:null, off:()=>LMAP.off("zoomend",dotsZoom)};
   const refresh=async ()=>{
     let d; try{ d=await (await afetch("/api/llegada?p="+code)).json(); }catch(e){ return; }
     if(!live) return;
     const sv=(d.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
     const bs=(sv&&sv.buses||[]).filter(b=>b.metros!=null);
-    const rows=$("liveRows"); if(rows){ rows.innerHTML=""; if(!bs.length) rows.innerHTML='<p class="mp-note">Ahora no hay micros '+route+' informadas hacia este paradero.</p>';
+    const rows=$("liveRows"); if(rows){ rows.innerHTML=""; if(!bs.length) rows.innerHTML='<p class="mp-note">Ahora no hay micros '+route+' en camino a este paradero. Igual puedes ver su recorrido: la parte más marcada es la que pasa antes de tu paradero.</p>';
+      const nt=box.querySelector(".mp-aprox"); if(nt) nt.hidden=!bs.length;
       bs.forEach((b,i)=>{ const r=document.createElement("div"); r.className="mp-row"; const c=ch.cloneNode(true); c.style.marginRight="0";
         const m=document.createElement("small"); m.textContent=(i?"Siguiente":"Próxima")+" · a "+(b.metros<1000?Math.round(b.metros/10)*10+" m":(b.metros/1000).toFixed(1).replace(".",",")+" km");
         const t=document.createElement("div"); t.className="tt"; t.innerHTML="<b></b>"; t.firstChild.textContent=fmtTime(b.tiempo); if(/llegando/i.test(b.tiempo)) t.firstChild.className="now";
@@ -1327,7 +1346,7 @@ async function openLive(code, name, route){
       b.along += (b.target-b.along)*0.25; b.target=Math.min(stopAlong-5, b.target+b.speed); 
       const pt=pointAt(dir.p, b.along); b.mk.setLatLng(pt.ll);
       const el=b.mk.getElement(); if(el){ el.querySelector(".rot").style.transform=`rotate(${pt.brg-90}deg)`; el.querySelector(".lab").textContent=b.label; } }); };
-  await refresh(); draw();
+  await refresh(); draw(); setTimeout(dotsZoom,400);
 
   live.tick=setInterval(draw,1000); live.poll=setInterval(refresh,30000);
 }
@@ -1342,12 +1361,13 @@ function itinMap(it){
       stopsOn.push({lat:l.from.lat,lon:l.from.lon,label:l.mode==="BUS"?(a.code||r):a.name.replace(/ L\d\w?$/,"")});
       stopsOn.push({lat:l.to.lat,lon:l.to.lon,label:l.mode==="BUS"?(b.code||"Baja"):b.name.replace(/ L\d\w?$/,""),off:true}); }
   });
-  openMap({title:"Tu viaje", sub:`${hhmm(it.startTime)} → ${hhmm(it.endTime)}`, lines, stops:stopsOn});
+  const fin=it.legs.length&&it.legs[it.legs.length-1].to;
+  openMap({title:"Tu viaje", sub:`${hhmm(it.startTime)} → ${hhmm(it.endTime)}`, lines, stops:stopsOn, goal: fin&&fin.lat!=null?{lat:fin.lat,lon:fin.lon}:null});
 }
 async function stopMap(code, name){
   await getData(); const d=DATA&&DATA[code];
   if(!d||d[2]==null){ show("No tengo la ubicación de ese paradero"); return; }
-  openMap({title:code, sub:name||d[0], stops:[{lat:d[2],lon:d[3],label:code}], onFirstFix: async ll=>{
+  openMap({title:code, sub:name||d[0], stops:[{lat:d[2],lon:d[3],label:code}], goal:{lat:d[2],lon:d[3],side:code}, onFirstFix: async ll=>{
     try{
       const {date,time}=santiagoNow();
       const j=await (await afetch(`${OTP}?date=${date}&mode=WALK&time=${time}&fromPlace=${ll[0]},${ll[1]}&toPlace=${d[2]},${d[3]}&numItineraries=1`)).json();

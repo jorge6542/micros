@@ -5,6 +5,9 @@ const RED = "https://www.red.cl";
 const OTP = "https://dtpm.amigocloud.com/api/otp/plan";
 const UA = "Mozilla/5.0 (Y La Micro? app)";
 const SESSION_DAYS = 90;
+// Cuentas y planes en pausa: con CUENTAS = false la app es abierta y Premium para todos (sin iniciar sesión).
+// Para reactivarlas, poner true aquí y en index.html (versión guardada en la rama "con-cuentas" de GitHub).
+const CUENTAS = false;
 const enc = new TextEncoder();
 
 const json = (obj, status = 200, extra = {}) => new Response(JSON.stringify(obj), {
@@ -124,7 +127,8 @@ export async function onRequest(context) {
       return json({ estado: "ok", token, user: publicUser(env, u) });
     }
 
-    const me = await currentUser(request, env);
+    const me = CUENTAS ? await currentUser(request, env) : { name: "Invitado", email: "", plan: "premium", status: "ok", token: "" };
+    if (!CUENTAS && (path.startsWith("admin/") || path === "salir")) return json({ error: "pausa", mensaje: "Las cuentas están en pausa." }, 404);
     if (me && me.kicked) return json({ error: "otro", mensaje: "Tu cuenta se abrió en otro dispositivo." }, 401);
     if (!me) return json({ error: "sesion", mensaje: "Inicia sesión para usar la app." }, 401);
 

@@ -693,12 +693,15 @@ const PALETTE = ["#2F6FDB","#2E9E44","#E0569B","#8A4FD8","#E07B22","#0E9F8E","#C
 const $ = id => document.getElementById(id);
 /* sesión */
 const TKEY="ylamicro.sesion";
+/* Cuentas y planes en pausa: con CUENTAS=false la app es abierta y Premium para todos.
+   Para volver a activarlas, poner true aquí y en functions/api/[[path]].js (versión guardada en la rama "con-cuentas" de GitHub). */
+const CUENTAS=false;
 let TOKEN=null; try{ TOKEN=localStorage.getItem(TKEY); }catch(e){}
 let ME=null;
 function afetch(url, opts={}){
   const headers={...(opts.headers||{})}; if(TOKEN) headers.Authorization="Bearer "+TOKEN;
   return fetch(url,{cache:"no-store",...opts,headers}).then(r=>{
-    if(r.status===401 && !/\/api\/(entrar|registro)/.test(url)){
+    if(CUENTAS && r.status===401 && !/\/api\/(entrar|registro)/.test(url)){
       r.clone().json().then(d=>{ if(d.error==="otro"){ $("lErr").textContent="Tu cuenta se abrió en otro dispositivo, así que aquí se cerró la sesión."; $("lErr").hidden=false; } }).catch(()=>{});
       showAuth("login"); }
     return r; });
@@ -1570,7 +1573,7 @@ render();
 /* ---------- premium ---------- */
 const LOCK_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="currentColor"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>';
 const BASIC_LIMIT=3;
-function isPro(){ return !!(ME && (ME.admin || ME.plan==="premium")); }
+function isPro(){ if(!CUENTAS) return true; return !!(ME && (ME.admin || ME.plan==="premium")); }
 function applyPlan(){
   document.body.classList.toggle("basic", !!ME && !isPro());
   document.querySelectorAll("[data-pro]").forEach(el=>{ if(!el.querySelector(".lockb")) el.insertAdjacentHTML("beforeend",'<span class="lockb">'+LOCK_SVG+'PRO</span>'); });
@@ -1666,6 +1669,7 @@ async function loadUsers(){
     const link="https://ylamicro.pages.dev/"+(stops.length?"?p="+encodeURIComponent(JSON.stringify(stops)):"");
     $("movedGo").href=link; showAuth("moved"); return;
   }
+  if(!CUENTAS){ hideAuth(); $("acctBtn").hidden=true; applyPlan(); return; }
   if(!TOKEN){ showAuth("login"); return; }
   try{ const r=await afetch("/api/yo"); if(r.ok){ ME=(await r.json()).user; afterLogin(); } else if(r.status!==401) afterLogin(); }
   catch(e){ afterLogin(); }   /* sin internet: dejar usar lo guardado */

@@ -1276,7 +1276,7 @@ async function stopPanel(s){
     const chip=document.createElement("span"); chip.className="chip auto"; chip.textContent=r; chip.style.background=COLORS[r]||sv.color||color(r); if(DARK_TEXT.has(r)) chip.style.color="#1C1500";
     const mid=document.createElement("div"); mid.innerHTML="<small></small>"; mid.firstChild.textContent=sv.destino?("Hacia "+sv.destino.replace(/\b\w/g,c=>c.toUpperCase())):"";
     { const enVivo=(sv.buses||[]).some(b=>b.metros!=null);
-      const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"+(enVivo?"":" route"); lv.innerHTML=enVivo?"<i></i>Ver en vivo":"<i></i>Ver recorrido"; lv.onclick=()=>openLive(code,name,r,sv.destino); mid.appendChild(document.createElement("br")); mid.appendChild(lv); }
+      const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"; lv.innerHTML="<i></i>Ver en vivo"; lv.onclick=()=>openLive(code,name,r,sv.destino); mid.appendChild(document.createElement("br")); mid.appendChild(lv); }
     const tt=document.createElement("div"); tt.className="tt"; tt.innerHTML="<b></b>"; tt.firstChild.textContent=b1?fmtTime(b1.tiempo):"Sin buses"; if(b1&&/llegando/i.test(b1.tiempo)) tt.firstChild.className="now";
     row.append(chip,mid,tt); box.appendChild(row);
   });
@@ -1311,7 +1311,7 @@ async function openLive(code, name, route, destino){
   const fsv=first&&(first.servicios||[]).find(x=>String(x.micro).toUpperCase()===route);
   const far=Math.max(1500,...((fsv&&fsv.buses)||[]).map(b=>(b.metros||0)+400));
   const hayBus=((fsv&&fsv.buses)||[]).some(b=>b.metros!=null);
-  const seg=hayBus? dir.p.filter(x=>x[2]>=stopAlong-far&&x[2]<=stopAlong+300).map(x=>[x[0],x[1]]) : dir.p.map(x=>[x[0],x[1]]);
+  const seg=dir.p.filter(x=>x[2]<=stopAlong+300).map(x=>[x[0],x[1]]);
   // tus otros paraderos guardados por los que pasa esta micro (en oscuro)
   const otros=stops.filter(s=>s[0]!==code&&onRoute.has(s[0])).map(s=>({s,d:DATA&&DATA[s[0]]})).filter(x=>x.d&&x.d[2]!=null)
     .map(x=>({lat:x.d[2],lon:x.d[3],label:x.s[1]||x.s[0],off:true}));
@@ -1441,7 +1441,7 @@ async function loadTimes(){
       dest.innerHTML = "<b></b><span></span>";
       { const enVivo=(s.buses||[]).some(b=>b.metros!=null);
         const lv=document.createElement("button"); lv.type="button"; lv.className="mp-live"+(enVivo?"":" route"); lv.dataset.pro="El mapa";
-        lv.innerHTML=enVivo?"<i></i>En vivo":"<i></i>Recorrido";
+        lv.innerHTML="<i></i>En vivo"; lv.className="mp-live";
         lv.onclick=()=>openLive(code, tStop&&tStop[1], mic, s.destino);
         dest.querySelector("b").replaceWith(lv); }
       const b1 = s.buses && s.buses[0], b2 = s.buses && s.buses[1];

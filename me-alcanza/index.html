@@ -58,11 +58,13 @@ h1,h2,.big{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height
 <div id="bar"><i></i></div><div id="say"><div class="in" role="status"></div></div></header>
 
 <style>
-.head{display:flex;align-items:center;gap:10px;padding-top:12px}.head p{flex:1;margin:0;color:var(--soft);font-size:15px}
-.head{min-height:56px}.head #falta{background:light-dark(#ffe6df,#46211d);color:light-dark(#a8230e,#ffb3a2);border-radius:22px;padding:0 16px}#sort{margin-top:4px}#sort button{font-size:14px;padding:0 6px;flex:1 1 auto;white-space:nowrap}
-.head button{color:var(--link);font-weight:600;font-size:15px}
-#demo{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:16px;padding:8px 14px;margin-top:14px;font-size:15px}
-#demo span{flex:1}#demo button{color:var(--link);font-weight:600}
+.head{display:flex;align-items:center;gap:8px;padding-top:10px}.van{flex:1;color:var(--soft);font-size:15px;line-height:1.3}.van span{display:block}
+#falta{min-height:32px;color:var(--red);font-weight:600;font-size:14px;text-align:start}
+.head svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ic{width:44px;color:var(--soft);display:grid;place-items:center;border-radius:14px;flex:none}.ic svg{width:22px;height:22px}
+.ord{position:relative;flex:none}#sort{display:flex;align-items:center;gap:8px;background:var(--fill);border-radius:14px;padding:0 13px;font-weight:600;font-size:14px;color:var(--link)}#sort svg{width:12px;height:8px;transition:transform .15s}#sort[aria-expanded=true] svg{transform:rotate(180deg)}
+#menu{position:absolute;right:0;top:50px;z-index:4;width:238px;background:light-dark(#fff,#262a4a);border-radius:18px;padding:6px;box-shadow:0 10px 34px #0d0e2047,0 0 0 1px var(--line)}
+#menu button{display:flex;align-items:center;justify-content:space-between;width:100%;text-align:start;padding:0 13px;border-radius:13px;min-height:48px;font-size:16px}#menu [aria-checked=true]{background:var(--fill);color:var(--link);font-weight:600}#menu [aria-checked=true]::after{content:"";width:7px;height:13px;border:solid;border-width:0 2.500px 2.500px 0;transform:rotate(45deg) translate(-2px,-2px)}
 #list{list-style:none;margin:0;padding:0}
 #list li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 12px;padding:14px 0;border-bottom:1px solid var(--line)}
 .pic{position:relative;width:62px;height:62px;border-radius:20px;background:light-dark(#ffefb8,#4a401f);grid-row:span 2;transition:background .2s,transform .15s}
@@ -83,15 +85,16 @@ h1,h2,.big{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height
 .st{display:flex;align-items:center;border-radius:12px;background:var(--fill);margin-left:auto}
 .st button{width:42px;font-size:23px;line-height:1;color:var(--link)}.st b{min-width:26px;text-align:center;font-weight:600;white-space:nowrap}
 #empty{text-align:center;padding:36px 10px;color:var(--soft)}#empty h2{font-size:27px;color:var(--ink);margin-bottom:8px}
-#empty button{background:var(--blue);color:#fff;border-radius:24px;padding:0 24px;min-height:48px;font-weight:600;margin-top:16px}#empty .ej{background:none;color:var(--link);margin-top:4px}
-.foot{display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:12px}.foot button{color:var(--link);font-weight:600;font-size:15px}
+#empty button{background:var(--blue);color:#fff;border-radius:24px;padding:0 24px;min-height:48px;font-weight:600;margin-top:16px}#empty .ej{background:none;color:var(--link);box-shadow:inset 0 0 0 2px var(--link);margin-top:12px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:12px}.foot button{color:var(--link);font-weight:600;font-size:15px}.foot .red{color:var(--red)}
 </style>
-<main class="in"><div id="demo" hidden><span>Productos de ejemplo. Ponles precio o parte con tu lista.</span><button data-act="mine">Partir de cero</button></div>
-<div class="head" id="head"><p id="count"></p><button id="falta"></button></div>
-<div class="seg" id="sort" role="group" aria-label="Ordenar"><button data-s="0">Como lo agregué</button><button data-s="1">Más caro</button><button data-s="2">Más barato</button></div>
+<main class="in"><div class="head" id="head"><div class="van"><span id="count"></span><button id="falta"></button></div>
+<button class="ic" data-act="vaciar" aria-label="Borrar toda la lista"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button>
+<div class="ord"><button id="sort" aria-haspopup="menu" aria-expanded="false"><span></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.500 1.500L6 6l4.500-4.500"/></svg></button>
+<div id="menu" role="menu" hidden><button role="menuitemradio" data-s="0">Orden en que se agregó</button><button role="menuitemradio" data-s="1">Más caro primero</button><button role="menuitemradio" data-s="2">Más barato primero</button></div></div></div>
 <ul id="list"></ul>
-<div id="empty" hidden><h2>El canasto está vacío</h2>Anota algo abajo, o pega la lista completa que te mandaron.<br><button data-act="paste">Pegar una lista</button><br><button class="ej" data-act="ej">Ver productos de ejemplo</button></div>
-<div class="foot" id="foot"><button data-act="paste">Pegar una lista</button><button data-act="share">Compartir</button><button data-act="all"></button></div></main>
+<div id="empty" hidden><h2>El canasto está vacío</h2>Anota algo abajo, pega la lista que te mandaron o parte con lo esencial.<br><button data-act="paste">Pegar una lista</button><br><button class="ej" data-act="ej">Agregar canasta básica</button></div>
+<div class="foot" id="foot"><button data-act="paste">Pegar una lista</button><button data-act="share">Compartir</button><button data-act="all"></button><button class="red" data-act="vaciar">Borrar lista</button></div></main>
 
 <style>
 #dock{position:fixed;inset:auto 0 0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
@@ -110,6 +113,7 @@ dialog textarea{width:100%;height:210px;background:var(--fill);border-radius:16p
 .seg{display:flex;background:var(--fill);border-radius:14px;padding:4px;margin-top:12px}.seg button{flex:1;border-radius:11px;font-weight:500}.seg [aria-pressed=true]{background:var(--blue);color:#fff}
 .cd{display:flex;align-items:center;gap:14px;width:100%;background:var(--fill);border-radius:16px;padding:8px 14px;margin-top:16px;font-weight:600;color:var(--link)}.cd svg{width:44px;height:44px}
 .dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}.dibs button{background:var(--fill);border-radius:16px;padding:10px 6px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent}.dibs svg{width:46px;height:46px}.dibs [aria-pressed=true]{border-color:var(--link)}
+.rojo{background:#c92a12}.queda{width:100%;margin-top:6px;font-weight:600;color:var(--link)}
 .del{color:var(--red);font-weight:600;width:100%;margin-top:6px}
 .ls{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.ls button:first-child{flex:1;text-align:start;padding:12px 0;font-weight:600}.ls small{display:block;font-weight:400;color:var(--soft);font-size:14px}.ls button+button{color:var(--red);font-size:15px;padding:0 6px}
 .ls.cur button:first-child{color:var(--link)}
@@ -152,12 +156,12 @@ const parseAll=t=>t.split(/\n|;|,(?!\d)/).map(parse).filter(Boolean);
 /* ---------- datos ---------- */
 const EJ=['Atún','Bebida','Pan','Confort','Leche','Huevos','Arroz','Tomates','Plátanos','Fideos','Aceite','Pollo','Café','Lavaloza','Detergente','Pasta de dientes'];
 const ejemplos=()=>EJ.map(n=>mk(n));
-const demo=()=>({id:uid(),name:'Mi compra',bud:0,demo:3,items:ejemplos()});
+const demo=()=>({id:uid(),name:'Mi compra',bud:0,items:ejemplos()});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.lists||!S.lists.length){const d=demo();S={cur:d.id,lists:[d],mem:{},sort:0}}
 /* listas de ejemplo de versiones anteriores que nadie tocó: pasan a los productos nuevos */
 const ANT={'Atún en lata':1190,'Arroz':1390,'Leche':1050,'Huevos, bandeja':4990,'Tomates':1490,'Pan de molde':2290,'Galletas':690};
-for(const l of S.lists)if(l.demo&&l.demo!==3){if(l.items.every(i=>i.n in ANT&&(!i.p||i.p===ANT[i.n])))l.items=ejemplos();l.demo=3}
+for(const l of S.lists)if(l.demo){if(l.demo!==3&&l.items.every(i=>i.n in ANT&&(!i.p||i.p===ANT[i.n])))l.items=ejemplos();delete l.demo}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const L=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 const sub=i=>Math.round(i.p*i.q),sum=l=>l.items.reduce((a,i)=>a+(i.on?sub(i):0),0);
@@ -394,8 +398,8 @@ function row(i){return `<li data-id="${esc(i.id)}" class="${i.on?'':'off'}"><but
 function render(){
   const l=L(),e=!l.items.length,it=S.sort?[...l.items].sort((a,b)=>!a.p-!b.p||(S.sort===1?sub(b)-sub(a):sub(a)-sub(b))):l.items;
   $('blists').textContent=l.name+' ▾';if(document.activeElement!==$('bud'))$('bud').value=l.bud?num(l.bud):'';
-  $('list').innerHTML=it.map(row).join('');$('empty').hidden=!e;$('head').hidden=$('foot').hidden=e;$('demo').hidden=!l.demo;
-  $('sort').hidden=e;for(const b of $('sort').children)b.setAttribute('aria-pressed',+b.dataset.s===(S.sort||0));
+  $('list').innerHTML=it.map(row).join('');$('empty').hidden=!e;$('head').hidden=$('foot').hidden=e;
+  $('sort').firstChild.textContent=['Orden agregado','Más caro','Más barato'][S.sort||0];for(const b of $('menu').children)b.setAttribute('aria-checked',+b.dataset.s===(S.sort||0));
   document.querySelector('#foot [data-act=all]').textContent=l.items.every(i=>i.on)?'Desmarcar todo':'Marcar todo';
   totals();save();
 }
@@ -425,6 +429,8 @@ const A={
   tog:i=>{i.on=!i.on},
   more:i=>{i.q=+(i.q+(i.kg?.25:1)).toFixed(3)},
   less:i=>{i.q=Math.max(i.kg?.25:1,+(i.q-(i.kg?.25:1)).toFixed(3))}};
+const menu=v=>{$('menu').hidden=!v;$('sort').setAttribute('aria-expanded',v)};
+document.addEventListener('click',e=>{if(!e.target.closest('#sort'))menu(false)});
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;const a=b.dataset.act,li=b.closest('#list li'),l=L();
   if(li){const i=l.items.find(x=>x.id===li.dataset.id);if(a==='edit')return edit(i);if(A[a]){A[a](i);
@@ -433,13 +439,15 @@ document.addEventListener('click',e=>{
   if(b.id==='blists')return lists();
   if(a==='paste')paste();
   if(a==='share')share();
-  if(a==='ej'){l.items=ejemplos();l.demo=3;render();scrollTo(0,0)}
+  if(a==='ej'){undoable('Canasta básica agregada',()=>{l.items=ejemplos()});scrollTo(0,0)}
+  if(a==='vaciar')open(`<h2>¿Borrar toda la lista?</h2><p>Se ${l.items.length===1?'va a quitar 1 producto':`van a quitar los ${l.items.length} productos`} de "${esc(l.name)}".</p><button class="go rojo" data-act="sivaciar">Sí, borrar todo</button><button class="queda" data-act="close">No, dejarla como está</button>`);
+  if(a==='sivaciar'){D.close();undoable('Lista borrada',()=>{l.items=[]});scrollTo(0,0)}
   if(a==='max'){l.max=true;totals();save();$('bud').focus()}
   if(a==='nomax'){l.max=false;l.bud=0;$('bud').value='';totals();save()}
+  if(b.id==='sort')return menu($('menu').hidden);
   if(b.dataset.s!==undefined){S.sort=+b.dataset.s;return render()}
   if(b.id==='falta')return siguiente();
   if(a==='all'){const v=!l.items.every(i=>i.on);l.items.forEach(i=>i.on=v);render()}
-  if(a==='mine')undoable('Creé una lista vacía',()=>{S.lists=S.lists.filter(x=>x!==l);fresh('Mi lista')});
   if(a==='close')D.close();
   if(a==='dopaste'){const it=parseAll($('ta').value).filter(i=>!/^total$/i.test(i.n));if(!it.length)return $('ta').focus();D.close();agrega(it)}
   if(a==='kg0'||a==='kg1'){ed.kg=a==='kg1';if(!ed.kg)ed.q=Math.max(1,Math.round(ed.q));learn(ed);edit(ed)}
@@ -461,7 +469,7 @@ document.addEventListener('input',e=>{
   if(t.id==='eq'&&ed){const v=+t.value.replace(',','.');if(v>0){ed.q=ed.kg?Math.min(999,v):Math.min(999,Math.max(1,Math.round(v)));save()}}
   if(t.id==='rn'&&t.value.trim()){l.name=t.value.trim();save()}
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&e.target.id!=='add')e.target.blur()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')menu(false);if(e.key==='Enter'&&e.target.matches('input')&&e.target.id!=='add')e.target.blur()});
 $('fadd').addEventListener('submit',e=>{e.preventDefault();const i=parse($('add').value);if(!i)return $('add').focus();$('add').value='';put([i]);render();document.querySelector(`[data-id="${i.id}"]`).scrollIntoView({block:'center',behavior:'smooth'})});
 $('add').addEventListener('paste',e=>{const t=e.clipboardData.getData('text');if(!/\n/.test(t.trim()))return;e.preventDefault();const it=parseAll(t).filter(i=>!/^total$/i.test(i.n));if(it.length)agrega(it)});
 for(const g of['gesturestart','dblclick'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});

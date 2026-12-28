@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="es-CL"><head><meta charset="utf-8">
+<title>¿Me alcanza?</title>
+<meta name="claude:search" content="Lista de compras con precios, en español, con cerca de cien dibujos de productos. Se anota o pega la lista, se pone precio y cantidad a cada producto y se toca su dibujo para echarlo o sacarlo del canasto; el total cambia al instante. El gasto máximo es opcional. Fondo amarillo con un canasto azul con cara. Shopping list, grocery budget calculator.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffcf33">
+<meta name="description" content="Tu lista de compras con precios: anota, marca lo que llevas y mira el total al instante.">
+<meta property="og:title" content="¿Me alcanza?"><meta property="og:description" content="Tu lista de compras con el total al instante.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icono-192.png"><link rel="apple-touch-icon" href="icono-180.png">
+<meta name="apple-mobile-web-app-title" content="¿Me alcanza?">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15172b);--ink:light-dark(#1b1c3a,#f3f1ff);--soft:light-dark(#62647f,#a9abc9);--line:light-dark(#e6e6ef,#2d3050);--fill:light-dark(#f3f3f8,#22254180);--blue:#2549d8;--link:light-dark(#2549d8,#9db1ff);--sun:#ffcf33;--red:light-dark(#c92a12,#ff8f78);--night:#1b1c3a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html{touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Rubik,system-ui,sans-serif;overflow-x:clip;padding-bottom:110px}
+button,input,textarea{font:inherit;color:inherit;touch-action:manipulation}
+button{border:0;background:none;padding:0;cursor:pointer;min-height:44px}
+input,textarea{border:0;outline:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h1,h2,.big{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.in{max-width:680px;margin:auto;padding-inline:18px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{background:var(--sun);color:var(--night);transition:background .35s;overflow:clip}
+.over #top,.over #mini{background:#ff7a59}
+#top nav{display:flex;align-items:center;gap:8px;padding-top:10px}
+#top h1{font-size:25px;flex:1}
+#top nav button{background:#1b1c3a1c;border-radius:22px;padding:0 15px;font-weight:600;font-size:15px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);align-items:end;gap:6px}
+.hero>div{padding-bottom:20px}
+#total{font-size:clamp(36px,11.5vw,58px);display:block;font-variant-numeric:tabular-nums}
+.hero svg{width:100%;display:block;margin-bottom:-1px}
+.hero label{display:block;font-weight:500;font-size:15px;margin-top:14px}
+.tengo{display:flex;align-items:center;gap:3px;background:#fff;color:#1b1c3a;border-radius:14px;padding:0 13px;height:48px;font-weight:600;font-size:19px;margin-top:4px}
+.tengo button{width:36px;margin-right:-10px;flex:none;font-size:24px;font-weight:400;color:#62647f}#setmax{margin-top:14px;background:#1b1c3a1c;border-radius:22px;padding:0 15px;font-weight:600;font-size:15px;white-space:nowrap}
+.tengo:focus-within{outline:3px solid var(--blue)}.tengo input:focus{outline:0}
+.tengo input{width:100%;font-size:19px;font-weight:600}
+#bar{height:14px;background:#1b1c3a26}#bar i{display:block;height:100%;width:0;background:var(--blue);transition:width .35s}
+.over #bar i{background:#c92a12}
+#say{background:var(--night);color:#fff;font-weight:500;padding-block:12px}
+.drop{animation:drop .45s cubic-bezier(.3,1.5,.6,1)}@keyframes drop{from{transform:translateY(-70px);opacity:0}}
+#mini{position:fixed;inset:0 0 auto;z-index:5;background:var(--sun);color:var(--night);transform:translateY(-110%);visibility:hidden;transition:transform .2s,visibility .2s}
+#mini.on{transform:none;visibility:visible}
+#mini .in{display:flex;align-items:center;justify-content:space-between;gap:12px;height:56px;font-weight:600}
+#mini .big{font-size:27px}
+</style>
+<div id="mini" aria-hidden="true"><div class="in"><span class="big" id="mtotal"></span><span id="msay"></span></div></div>
+<header id="top"><div class="in"><nav><h1>¿Me alcanza?</h1><button id="blists"></button></nav>
+<div class="hero"><div><span>Llevas</span><output class="big" id="total">$0</output>
+<button id="setmax" data-act="max">+ Poner máximo</button>
+<div id="max" hidden><label for="bud">Máximo a gastar</label><div class="tengo">$<input id="bud" inputmode="numeric" placeholder="20.000" autocomplete="off"><button data-act="nomax" aria-label="Quitar el máximo">×</button></div></div></div>
+<svg id="cesta" viewBox="0 0 240 206" aria-hidden="true"></svg></div></div>
+<div id="bar"><i></i></div><div id="say"><div class="in" role="status"></div></div></header>
+
+<style>
+.head{display:flex;align-items:center;gap:10px;padding-top:12px}.head p{flex:1;margin:0;color:var(--soft);font-size:15px}
+.head{min-height:56px}.head #falta{background:light-dark(#ffe6df,#46211d);color:light-dark(#a8230e,#ffb3a2);border-radius:22px;padding:0 16px}#sort{margin-top:4px}#sort button{font-size:14px;padding:0 6px;flex:1 1 auto;white-space:nowrap}
+.head button{color:var(--link);font-weight:600;font-size:15px}
+#demo{display:flex;align-items:center;gap:12px;background:var(--fill);border-radius:16px;padding:8px 14px;margin-top:14px;font-size:15px}
+#demo span{flex:1}#demo button{color:var(--link);font-weight:600}
+#list{list-style:none;margin:0;padding:0}
+#list li{display:grid;grid-template-columns:62px minmax(0,1fr);gap:0 12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.pic{position:relative;width:62px;height:62px;border-radius:20px;background:light-dark(#ffefb8,#4a401f);grid-row:span 2;transition:background .2s,transform .15s}
+.pic:active{transform:scale(.9)}.pic svg{width:46px;height:46px;margin:8px;display:block}
+.pic i{position:absolute;right:-5px;bottom:-5px;width:26px;height:26px;border-radius:50%;background:var(--blue);border:3px solid var(--bg);display:grid;place-items:center}
+.pic i svg{width:12px;height:12px;margin:0;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
+.off .pic{background:var(--fill)}.off .pic>svg{filter:grayscale(1);opacity:.4}.off .pic i{background:var(--bg);border:2px solid var(--soft)}.off .pic i svg{display:none}
+.a{display:flex;align-items:center;gap:8px}
+.nm{flex:1;text-align:start;font-weight:600;font-size:17px;line-height:1.2;overflow-wrap:anywhere;min-height:36px}
+.nm small{display:block;font-weight:400;font-size:13px;color:var(--soft);margin-top:2px}
+.sub{font-family:"Lilita One",Rubik,sans-serif;font-size:21px;white-space:nowrap}
+.off .nm,.off .sub{color:var(--soft);text-decoration:line-through}.off .nm small{text-decoration:none}
+.sub em{font:500 14px Rubik,sans-serif;color:var(--red)}.off .sub em{display:none}
+.b{display:flex;align-items:center;gap:8px;margin-top:5px}
+.pr{flex:1;max-width:150px;display:flex;align-items:center;gap:2px;height:44px;padding:0 10px;border-radius:12px;background:var(--fill);border:1.5px solid transparent}
+.pr:focus-within{border-color:var(--link)}.pr.no{border:1.5px dashed var(--red)}
+.pr input{width:100%;flex:1}.pr small{color:var(--soft);font-size:13px;white-space:nowrap}
+.st{display:flex;align-items:center;border-radius:12px;background:var(--fill);margin-left:auto}
+.st button{width:42px;font-size:23px;line-height:1;color:var(--link)}.st b{min-width:26px;text-align:center;font-weight:600;white-space:nowrap}
+#empty{text-align:center;padding:36px 10px;color:var(--soft)}#empty h2{font-size:27px;color:var(--ink);margin-bottom:8px}
+#empty button{background:var(--blue);color:#fff;border-radius:24px;padding:0 24px;min-height:48px;font-weight:600;margin-top:16px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:12px}.foot button{color:var(--link);font-weight:600;font-size:15px}
+</style>
+<main class="in"><div id="demo" hidden><span>Lista y precios de ejemplo, para probar.</span><button data-act="mine">Partir con la mía</button></div>
+<div class="head" id="head"><p id="count"></p><button id="falta"></button></div>
+<div class="seg" id="sort" role="group" aria-label="Ordenar"><button data-s="0">Como lo agregué</button><button data-s="1">Más caro</button><button data-s="2">Más barato</button></div>
+<ul id="list"></ul>
+<div id="empty" hidden><h2>El canasto está vacío</h2>Anota algo abajo, o pega la lista completa que te mandaron.<br><button data-act="paste">Pegar una lista</button></div>
+<div class="foot" id="foot"><button data-act="paste">Pegar una lista</button><button data-act="share">Compartir</button><button data-act="all"></button></div></main>
+
+<style>
+#dock{position:fixed;inset:auto 0 0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom,0px))}
+#dock form{display:flex;gap:10px}
+#add{flex:1;height:50px;border-radius:16px;background:light-dark(#f0f0f6,#262a4a);padding:0 16px}
+#dock button{width:54px;height:50px;border-radius:16px;background:var(--blue);color:#fff;font-size:30px;line-height:1}
+#toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,30px);opacity:0;pointer-events:none;z-index:8;background:light-dark(#1b1c3a,#f3f1ff);color:light-dark(#fff,#1b1c3a);border-radius:16px;padding:4px 18px;min-height:48px;display:flex;align-items:center;gap:16px;width:max-content;max-width:calc(100vw - 32px);transition:.2s;font-size:15px}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#toast button{font-weight:600;color:light-dark(#ffcf33,#2549d8)}
+dialog{border:0;padding:20px 18px calc(22px + env(safe-area-inset-bottom,0px));background:var(--bg);color:var(--ink);width:100%;max-width:560px;margin:auto auto 0;border-radius:26px 26px 0 0;max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+dialog::backdrop{background:#0d0e2099}dialog[open]{animation:up .22s}@keyframes up{from{transform:translateY(60px);opacity:0}}
+dialog h2{font-size:27px;padding-right:50px;margin-bottom:6px}dialog p{margin:0 0 12px;color:var(--soft);font-size:15px}
+.x{position:absolute;top:12px;right:12px;width:44px;font-size:26px;color:var(--soft)}
+dialog textarea{width:100%;height:210px;background:var(--fill);border-radius:16px;padding:14px;resize:none;display:block}
+.go{width:100%;background:var(--blue);color:#fff;font-weight:600;border-radius:16px;min-height:52px;margin-top:14px}
+.fl{display:block;font-weight:500;font-size:15px;margin:12px 0 5px}.tx{width:100%;height:50px;border-radius:14px;background:var(--fill);padding:0 14px}
+.seg{display:flex;background:var(--fill);border-radius:14px;padding:4px;margin-top:12px}.seg button{flex:1;border-radius:11px;font-weight:500}.seg [aria-pressed=true]{background:var(--blue);color:#fff}
+.cd{display:flex;align-items:center;gap:14px;width:100%;background:var(--fill);border-radius:16px;padding:8px 14px;margin-top:16px;font-weight:600;color:var(--link)}.cd svg{width:44px;height:44px}
+.dibs{display:grid;grid-template-columns:repeat(auto-fill,minmax(94px,1fr));gap:8px}.dibs button{background:var(--fill);border-radius:16px;padding:10px 6px;font-size:13px;line-height:1.2;display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid transparent}.dibs svg{width:46px;height:46px}.dibs [aria-pressed=true]{border-color:var(--link)}
+.del{color:var(--red);font-weight:600;width:100%;margin-top:6px}
+.ls{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}.ls button:first-child{flex:1;text-align:start;padding:12px 0;font-weight:600}.ls small{display:block;font-weight:400;color:var(--soft);font-size:14px}.ls button+button{color:var(--red);font-size:15px;padding:0 6px}
+.ls.cur button:first-child{color:var(--link)}
+</style>
+<div id="dock"><form class="in" id="fadd"><input id="add" placeholder="Ej: 3 atún 1190, o solo atún" aria-label="Agregar producto: cantidad, nombre y precio" autocomplete="off" enterkeyhint="done"><button aria-label="Agregar">+</button></form></div>
+<div id="toast" role="status"><span></span><button>Deshacer</button></div>
+<dialog id="dlg" aria-label="Opciones"></dialog>
+
+<script>
+{
+const $=i=>document.getElementById(i),KEY='me-alcanza-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const num=n=>Math.round(n).toString().replace(/\B(?=(\d{3})+$)/g,'.'),clp=n=>(n<0?'-':'')+'$'+num(Math.abs(n));
+const digits=s=>+String(s).replace(/\D/g,'').slice(0,8);
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim();
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dec=q=>String(+q.toFixed(3)).replace('.',',');
+
+/* ---------- entender lo que se escribe ---------- */
+const mk=(n,q=1,p=0,kg=false)=>({id:uid(),n,q,p,kg,on:true});
+function parse(line){
+  let s=line.replace(/[\p{Extended_Pictographic}\u200d\ufe0f]/gu,' ').replace(/^\s*\[[^\]]*\d:\d\d[^\]]*\][^:]*:\s*/,'').replace(/^[\s\-–—*•·✓✔☑☐✅⬜▪]+/,'').replace(/^\[[ x]?\]\s*/i,'').replace(/^\d{1,2}[.)]\s+/,'').trim();
+  if(!s||/:$/.test(s)||/^(hola|buen[oa]s|gracias|porfa|por favor)\b/i.test(s))return null;
+  let p=0,q=1,kg=false,m;
+  if(m=s.match(/\$\s*(\d{1,3}(?:\.\d{3})+|\d+)/)||s.match(/(?:^|\s)(\d{1,3}(?:\.\d{3})+|\d{3,7})(?=\s*(?:c\/u|cada un[oa]|pesos)?\s*$)/i)){
+    p=digits(m[1]);s=(s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)).replace(/\s(c\/u|cada un[oa]|pesos)\s*$/i,'').trim();
+    s=s.replace(/[\s\-–:=]+$/,'').replace(/\s+(a|por|en)$/i,'');
+  }
+  if(m=s.match(/^(\d{1,3})\s*[xX]\s+|^[xX]\s?(\d{1,3})\s+/)){q=+(m[1]||m[2]);s=s.slice(m[0].length)}
+  else if(m=s.match(/\s+(?:[xX]\s?(\d{1,3})|\(?(\d{1,2})\)?)$/)){q=+(m[1]||m[2]);s=s.slice(0,m.index)}
+  else if(m=s.match(/^(\d{1,2})\s+(?!(?:kg|kilos?|k|g|gr|grs|gramos|l|lt|lts|litros?|ml|cc)\b)(?=\D)/i)){q=+m[1];s=s.slice(m[0].length)}
+  else if(m=s.match(/(?:^|\s)(medio|1\/2|un|\d+(?:[.,]\d+)?)\s*(?:kg|kilos?)\b\.?(?:\s+de\b)?/i)){
+    kg=true;q=/medio|1\/2/i.test(m[1])?.5:/un/i.test(m[1])?1:+m[1].replace(',','.');s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length)}
+  s=s.replace(/\s+/g,' ').replace(/^[\s,.-]+|[\s,;.-]+$/g,'');
+  if(!s)return null;
+  return mk(s[0].toUpperCase()+s.slice(1,80),q||1,p,kg);
+}
+const parseAll=t=>t.split(/\n|;|,(?!\d)/).map(parse).filter(Boolean);
+
+/* ---------- datos ---------- */
+const demo=()=>({id:uid(),name:'Compra del mes',bud:0,demo:true,items:[mk('Atún en lata',6,1190),mk('Arroz',2,1390),mk('Leche',4,1050),mk('Huevos, bandeja',1,4990),mk('Tomates',1.5,1490,true),mk('Pan de molde',1,2290),mk('Galletas',3,690)]});
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.lists||!S.lists.length){const d=demo();S={cur:d.id,lists:[d],mem:{},sort:0}}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const L=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
+const sub=i=>Math.round(i.p*i.q),sum=l=>l.items.reduce((a,i)=>a+(i.on?sub(i):0),0);
+const learn=i=>{if(i.p&&!L().demo)S.mem[norm(i.n)]={p:i.p,kg:i.kg}};
+function put(items){const l=L();for(const i of items){const m=S.mem[norm(i.n)];if(i.p)learn(i);else if(m&&m.kg===i.kg){i.p=m.p;i.old=true}l.items.push(i)}}
+
+/* ---------- dibujos ---------- */
+const Z='#1b1c3a26',P=(d,f)=>`<path d="${d}" fill="${f}"/>`,C=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`,E=(x,y,a,b,f)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}"/>`,R=(x,y,w,h,f,q=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${q}" fill="${f}"/>`,T=(d,s,w=2.5)=>`<path d="${d}" stroke="${s}" stroke-width="${w}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,G=(t,s)=>`<g transform="${t}">${s}</g>`;
+/* envases */
+const lata=(c,x='')=>P('M5 9v23c0 7 30 7 30 0V9z','#b9c3d6')+P('M5 14v14c0 7 30 7 30 0V14c0 7-30 7-30 0z',c)+P('M28 18.300v14c4.500-1 7-2.300 7-4.300V14c0 2-3 3.400-7 4.300z',Z)+E(20,9,15,5,'#e9eef7')+E(20,9,10,3,'#b9c3d6')+x;
+const bot=(tapa,c,et='#fff',x='')=>R(15,2,10,5,tapa,1)+P('M16 7h8v5c0 3 6 4 6 10v14c0 2-1 3-3 3H13c-2 0-3-1-3-3V22c0-6 6-7 6-10z',c)+R(10,22,20,9,et)+P('M25 14.500c3 2 5 3.500 5 7.500v14c0 2-1 3-3 3h-2z',Z)+x;
+const vino=(tapa,c,et)=>R(16.5,1,7,8,tapa,1)+P('M17 8h6v7c0 2 5 3 5 8v14c0 1-1 2-2 2H14c-1 0-2-1-2-2V23c0-5 5-6 5-8z',c)+R(12,24,16,9,et)+P('M24 16.500c1.500 1.500 4 3 4 6.500v14c0 1-1 2-2 2h-2z',Z);
+const bolsa=(c,x)=>P('M7 5l3 2 3-2 3 2 4-2 4 2 3-2 3 2 3-2v31l-3 2-3-2-3 2-4-2-4 2-3-2-3 2-3-2z',c)+P('M29 6.400l1 .6 3-2v31l-3 2-1-.7z',Z)+C(19,21,9,'#ffffffe6')+x;
+const frasco=(t,c,x='')=>P('M8 13c0-2 1-3 3-3h18c2 0 3 1 3 3v22c0 2-1 3-3 3H11c-2 0-3-1-3-3z',c)+R(9,3,22,8,t,2)+P('M27 10h2c2 0 3 1 3 3v22c0 2-1 3-3 3h-2z',Z)+x;
+const caja=(c,x)=>R(6,3,28,35,c,2)+P('M29 3h3c1 0 2 1 2 2v31c0 1-1 2-2 2h-3z',Z)+x;
+const carton=(c,x='')=>P('M8 14h24v24H8z','#fff')+P('M8 14l5-9h14l5 9z','#dce6fb')+R(12,2,16,4,c)+P('M8 21h24v12H8z',c)+x+P('M27 14h5v24h-5z',Z);
+const bidon=(c,t,x='')=>R(11,2,10,6,t,1)+P('M11 8h10l9 4c3 1 4 3 4 6v17c0 2-1 3-3 3H9c-2 0-3-1-3-3V16c0-4 5-4 5-8z',c)+P('M24 14.500l4 1.800c1 .4 1.500 1 1.500 2V25H24z','#ffffffb0')+R(6,24,17,9,'#ffffffe6')+x;
+const pote=(c,t,x='')=>P('M7 13h26l-3 23c0 1-1 2-2 2H12c-1 0-2-1-2-2z',c)+R(5,8,30,6,t,3)+P('M28 14h5l-3 22c0 1-1 2-2 2h-2z',Z)+x;
+const apretar=(t,c,x='')=>P('M17 1h6l2 9H15z',t)+P('M13 10h14c3 0 4 3 4 6v19c0 2-1 3-3 3H12c-2 0-3-1-3-3V16c0-3 1-6 4-6z',c)+R(9,20,22,10,'#ffffffe0')+x+P('M27 10c3 0 4 3 4 6v19c0 2-1 3-3 3h-2V10z',Z);
+const spray=c=>P('M10 3h17l4 5h-8v5h-8V9l-7 3z','#e8453c')+T('M15 13c0 3-3 3-3 6','#e8453c',3)+P('M16 13h7c0 4 7 5 7 11v12c0 1-1 2-2 2H14c-1 0-2-1-2-2V24c0-6 4-7 4-11z',c)+R(12,24,18,8,'#ffffffe6')+P('M25 17c3 2 5 3.500 5 7v12c0 1-1 2-2 2h-3z',Z);
+const rollo=x=>P('M6 11v20c0 7 28 7 28 0V11z','#fff')+P('M27 16v18.500c4-1 7-2 7-3.500V11z','#d5dbe8')+E(20,11,14,6,'#eef2fa')+E(20,11,5,2.2,'#b58a5c')+(x||'');
+const hoja=(x=20,y=9)=>G(`translate(${x-20} ${y-9})`,P('M20 9c-5 1-9-1-11-5 5-2 10 0 11 5z','#4c9a34'));
+const bola=(c,x='')=>C(20,23,15,c)+P('M27 10a15 15 0 0 1-13 27.200A17 17 0 0 0 27 10z',Z)+C(13,18,2.8,'#ffffff80')+x;
+const manz=c=>P('M20 12c5-5 16-2 16 9s-8 17-12 17c-2 0-3-1-4-1s-2 1-4 1C12 38 4 32 4 21s11-14 16-9z',c)+P('M29 11c5 1 7 5 7 10 0 11-8 17-12 17 7-6 10-17 5-27z',Z)+T('M20 13c0-5 1-8 4-10','#6b4423')+hoja(21,8)+C(12,20,2.5,'#ffffff80');
+const hueso=(x,y,s=1)=>G(`translate(${x} ${y}) scale(${s})`,R(-5,-1.7,10,3.4,'#c98b4b')+[[-5,-2],[-5,2],[5,-2],[5,2]].map(a=>C(a[0],a[1],2.5,'#c98b4b')).join(''));
+const pez=(x,y,c,s=1)=>G(`translate(${x} ${y}) scale(${s})`,P('M-8 0c4-6 10-5 13 0 -3 5-9 6-13 0z',c)+P('M4 0l5-4v8z',c)+C(-4,-1,1,'#1b1c3a'));
+const gota=(x,y,c)=>P(`M${x} ${y}c-3 4-4 5.500-4 7.500a4 4 0 0 0 8 0c0-2-1-3.500-4-7.500z`,c);
+const estr=(x,y,c)=>P(`M${x} ${y-5}l1.300 3.700 3.700 1.300-3.700 1.300L${x} ${y+5}l-1.300-3.700-3.700-1.300 3.700-1.300z`,c);
+const cruz=(x,y,c)=>R(x-1.7,y-5,3.4,10,c)+R(x-5,y-1.7,10,3.4,c);
+const granos=(c,a=[[15,18],[20,16],[24,19],[17,23],[22,24],[19,20]])=>a.map(q=>E(q[0],q[1],2.3,1.4,c)).join('');
+
+/* clave: [nombre, dibujo, palabras que lo activan] */
+const DIB={
+/* despensa */
+atun:['Atún y conservas',()=>lata('#e8453c',pez(18,27,'#fff')),'atun,jurel,sardina,conserva,van camps,san jose,robinson crusoe,tarro,choritos en lata'],
+arroz:['Arroz',()=>bolsa('#2f9be0',granos('#b98f3f')),'arroz,tucapel,miraflores,risotto'],
+fideos:['Fideos',()=>bolsa('#e8453c',T('M13 18c4-4 6 4 12 0M13 22c4-4 6 4 12 0M14 26c4-3 5 3 10 0','#e8a019',2)),'fideo,tallarin,espagueti,spaghetti,pasta,carozzi,lucchetti,corbata,espiral,quifaro,rigati,lasana,ravioles,raviol,noqui,gnocchi,canelon,cabello de angel'],
+legumbre:['Legumbres',()=>bolsa('#9a6a3f',granos('#7a4a22')),'lenteja,garbanzo,poroto,legumbre,quinoa,quinua,mote,chuchoca,frejol,soya texturizada,carne de soya,cous cous,cuscus,trigo,chia,linaza,semilla'],
+harina:['Harina',()=>bolsa('#e8a019',T('M19 28V15M19 19l-4-3M19 19l4-3M19 24l-4-3M19 24l4-3','#b8822a',2)),'harina,levadura,polvo de hornear,maicena,selecta,premezcla,pan rallado,bicarbonato,mezcla para queque,gelatina sin sabor,fecula'],
+azucar:['Azúcar',()=>bolsa('#e2557f',R(14,19,6,6,'#c9d6ee',1)+R(19,16,6,6,'#dfe8f8',1)+R(17,22,6,5,'#b9c8e4',1)),'azucar,iansa,endulzante,stevia,sucralosa,daily'],
+sal:['Sal y condimentos',()=>P('M12 13h16l3 22c0 2-1 3-3 3H12c-2 0-3-1-3-3z','#fff')+P('M12 13c0-10 16-10 16 0z','#8d93a8')+C(17,9,1.2,'#1b1c3a')+C(20,7.5,1.2,'#1b1c3a')+C(23,9,1.2,'#1b1c3a')+R(10,21,20,8,'#e8453c')+P('M25 13h3l3 22c0 2-1 3-3 3h-3z',Z),'sal,pimienta,oregano,condimento,alino,comino,merken,curry,paprika,aji de color,ajo en polvo,especia,laurel,canela,nuez moscada,sazonador,gourmet,romero,vainilla,cebolla en polvo,adobo'],
+aceite:['Aceite',()=>bot('#e8a019','#f2c230','#fff',gota(20,22,'#e8a019').replace('<path','<path transform="translate(8 9) scale(.6)"')),'aceite,oliva,maravilla,chef,natura,belmont,aceite de oliva,aceite de coco,manteca'],
+vinagre:['Vinagre y soya',()=>bot('#1b1c3a','#6d3a1f','#ffe08a'),'vinagre,salsa de soya,soya,salsa inglesa,aceto,balsamico,teriyaki,jugo de limon,limon en botella'],
+ketchup:['Ketchup y ají',()=>apretar('#fff','#e03a2c',C(20,25,3.5,'#e03a2c')),'ketchup,aji crema,salsa barbecue,salsa bbq,salsa picante,tabasco,salsa de aji,sriracha,barbecue'],
+mayo:['Mayonesa',()=>apretar('#2f6be0','#fbeeb8',E(20,25,4,3,'#f4d777')),'mayonesa,mayo,hellmanns,kraft,salsa tartara,alioli,salsa cesar,alusa,aderezo,salsa blanca'],
+mostaza:['Mostaza',()=>apretar('#c98a12','#f7c526',C(20,25,3.5,'#c98a12')),'mostaza'],
+salsa:['Salsa de tomate',()=>P('M7 4h26v6l2 26c0 1-1 2-2 2H7c-1 0-2-1-2-2l2-26z','#e8453c')+R(7,4,26,5,'#b82e2c')+C(20,23,8,'#fff')+C(20,24,5,'#ee4430')+P('M20 20l-3-2h6z','#4c9a34')+P('M29 9h4l2 27c0 1-1 2-2 2h-4z',Z),'salsa de tomate,salsa,pomarola,pomodoro,pure de tomate,tomate en conserva,salsa bolonesa,pesto,concentrado de tomate,extracto de tomate'],
+cereal:['Cereal y avena',()=>caja('#f28a2a',E(19,28,10,3,'#fff')+P('M9 28h20c0 5-4 8-10 8S9 33 9 28z','#2f6be0')+[[14,25],[19,23],[24,25],[17,27],[22,27]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="1.800" fill="#ffe08a" stroke="#b8692a"/>`).join('')+R(10,7,17,7,'#fff',2)),'cereal,avena,granola,quaker,zucaritas,chocapic,trix,milo cereal,muesli,corn flakes,cornflakes,estrellitas,cola cao cereal,barra de cereal,cereal bar,fitness,natur'],
+cafe:['Café',()=>frasco('#e8453c','#5d351d',R(8,18,24,12,'#f5cf8e')+E(20,24,4,5,'#5d351d')+T('M21 20c-3 3 1 5-2 8','#f5cf8e',1.2)),'cafe,nescafe,capuchino,cappuccino,cafe en grano,gold,monterrey,capsula'],
+te:['Té e infusiones',()=>P('M6 14h23v13c0 6-4 10-11.500 10S6 33 6 27z','#fff')+T('M29 18c8-1 7 10-1 10','#fff',3)+E(17.5,14,11.5,3.5,'#c9762b')+T('M14 15l-2 10','#8d93a8',1.3)+R(9,24,7,7,'#4c9a34',1)+T('M14 8c-2-2 2-3 0-6M21 8c-2-2 2-3 0-6','#aab4cc',2),'te,te verde,infusion,hierba,manzanilla,menta,boldo,supremo,lipton,ceylan,yerba,mate,yerba mate,agua de hierba,matcha'],
+cacao:['Cacao en polvo',()=>frasco('#f2c230','#8a4b23',R(8,18,24,12,'#f2c230')+P('M14 22h9v4c0 2-2 3-4.500 3S14 28 14 26z','#8a4b23')+T('M23 23c3 0 3 3 0 3','#8a4b23',1.5)),'milo,colacao,cola cao,cacao,nesquik,chocolate en polvo,cocoa'],
+mermelada:['Mermelada, miel y manjar',()=>frasco('#e8453c','#c23a63',R(8,18,24,12,'#fff')+P('M20 28c-5-2-6-8-3-8 2 0 3 1 3 1s1-1 3-1c3 0 2 6-3 8z','#e8453c')),'mermelada,jalea en frasco'],
+miel:['Miel',()=>frasco('#b8692a','#f2a51f',R(8,18,24,12,'#fff3c4')+P('M20 19l4 2.300v4.600l-4 2.300-4-2.300v-4.600z','#f2a51f')),'miel'],
+manjar:['Manjar y untables',()=>pote('#fff','#a55a24',R(9,20,22,9,'#a55a24')+T('M15 25c3-4 4 4 7 0','#f5cf8e',2)),'manjar,dulce de leche,nutella,mantequilla de mani,crema de avellana,untable,leche condensada,hummus'],
+sopa:['Sopas y caldos',()=>P('M4 19h32c0 11-6 17-16 17S4 30 4 19z','#2f6be0')+E(20,19,16,4.5,'#f28a2a')+C(14,19,1.8,'#4c9a34')+C(22,18,1.8,'#ffe08a')+C(27,20,1.5,'#4c9a34')+T('M14 11c-2-3 2-4 0-7M22 11c-2-3 2-4 0-7','#aab4cc',2.2)+P('M31 21l5-2c0 11-6 17-16 17 7-3 10-8 11-15z',Z),'sopa,caldo,maggi,crema en sobre,ramen,maruchan,consome,cubito,costilla en cubo,sopa instantanea,cazuela'],
+pure:['Puré',()=>caja('#7a4bb8',P('M10 26h18c0 6-4 8-9 8s-9-2-9-8z','#fff')+P('M11 26c0-6 4-4 5-8 4-1 6 1 6 4 4 0 5 2 5 4z','#f7dc8a')),'pure,pure instantaneo,pure de papas,papa instantanea'],
+choclo:['Choclo',()=>P('M20 3c7 3 9 13 8 21s-4 12-8 12-7-4-8-12S13 6 20 3z','#f7c526')+[9,14,19,24].map(y=>T(`M15.500 ${y}h.1M20 ${y}h.1M24.500 ${y}h.1`,'#e09a12',2.6)).join('')+P('M5 16c10 2 14 10 15 22C10 37 4 28 5 16z','#5fa83a')+P('M35 16c-10 2-14 10-15 22 10-1 16-10 15-22z','#4c8f2d'),'choclo,maiz,humita,pastel de choclo,choclo en lata,choclo congelado,elote'],
+arveja:['Arvejas y verdura congelada',()=>P('M3 14c6 14 24 16 34 6-4 18-32 18-34-6z','#4c8f2d')+C(12,22,4,'#8fd05a')+C(20,25,4.3,'#8fd05a')+C(28,23.5,3.8,'#8fd05a')+T('M3 14C2 10 4 8 6 7','#4c8f2d'),'arveja,poroto verde,haba,primavera,verdura congelada,jardinera,edamame,arvejita'],
+/* desayuno, lacteos */
+leche:['Leche',()=>carton('#3f86ee',gota(19,22,'#fff')),'leche,colun,soprole,loncoleche,leche descremada,leche en polvo,leche sin lactosa,leche de almendras,surlat,nido,leche de coco,leche evaporada,bebida de almendra,bebida vegetal,not milk'],
+yogur:['Yogur y postres',()=>P('M8 11h24l-4 25c0 1-1 2-2 2H14c-1 0-2-1-2-2z','#fff')+P('M9.500 19h21l-2 11h-17z','#e2557f')+R(6,7,28,5,'#c9d3e6',2.5)+C(20,24,3.5,'#fff')+P('M26 12h6l-4 24c0 1-1 2-2 2h-2z',Z),'yogur,yogurt,yoghurt,postre,flan,jalea,semola,chamyto,manjarate,danone,activia,kefir,chandelle,compota,1+1,arroz con leche,uno al dia,leche asada,next,mousse,gelatina'],
+queso:['Queso',()=>P('M3 22L26 7c6 1 10 6 11 13z','#ffdc5c')+P('M3 22l34-2v13L3 35z','#f7c022')+C(12,28,3,'#d99a10')+C(24,29,2.300,'#d99a10')+C(31,24,1.800,'#d99a10')+C(25,14,2,'#e8ad18'),'queso,gauda,mantecoso,parmesano,mozzarella,mozarella,quesillo,queso crema,philadelphia,ricotta,queso rallado,cheddar,laminado,chanco,camembert,brie'],
+mantequilla:['Mantequilla',()=>P('M3 18l26-6 8 5v12l-26 6-8-5z','#f7d558')+P('M3 18l8 5v12l-8-5z','#d9a920')+P('M3 18l26-6 8 5-26 6z','#ffeea0')+P('M20 20.700l17-3.700v12l-17 4z','#e9eef7'),'mantequilla,margarina,calo,dorina'],
+crema:['Crema de leche',()=>carton('#8a5bd0',P('M13 29c0-3 3-3 3-5 1-2 5-2 6 0 0 2 3 2 3 5z','#fff')),'crema,crema de leche,crema chantilly,crema acida,crema espesa,nata'],
+huevo:['Huevos',()=>'<g fill="#f6dfc4"><ellipse cx="10" cy="19" rx="6" ry="8"/><ellipse cx="20" cy="17" rx="6" ry="8.500"/><ellipse cx="30" cy="19" rx="6" ry="8"/></g>'+P('M1 22q5 5 9.500 0 4.500 5 9.500 0 4.500 5 9.500 0 4.500 5 9.500 0l-3 14H4z','#8d93a8')+P('M4 32h32l-1 4H5z','#6d7389'),'huevo'],
+pan:['Pan de molde',()=>P('M4 15C2 6 13 5 20 5s18 1 16 10c-.5 2-2 3-2 3v16c0 2-1 3-3 3H9c-2 0-3-1-3-3V18s-1.500-1-2-3z','#b8692a')+P('M8 15c-2-6 6-6 12-6s14 0 12 6l-2 2v14c0 1-1 2-2 2H12c-1 0-2-1-2-2V17z','#f5cf8e'),'pan de molde,molde,tostada,ideal,castano,pan integral,fuchs'],
+marraqueta:['Pan',()=>P('M3 24c0-9 8-14 17-14s17 5 17 14c0 6-4 8-8 8H11c-4 0-8-2-8-8z','#d98f3e')+P('M3 24c0 6 4 8 8 8h18c4 0 8-2 8-8-4 4-30 4-34 0z','#b8692a')+T('M13 14c3 2 3 5 2 8M20 13c3 2 3 6 2 9M27 14.500c3 2 3 5 1.500 7','#f9dca6',2.5),'pan,marraqueta,hallulla,pan amasado,frica,dobladita,baguette,ciabatta,pan de completo,pan de hamburguesa,pan pita,pita,bocado de dama,copihue,pan batido,colisa,pan de pascua,croissant,medialuna'],
+tortilla:['Tortillas y masas',()=>E(20,28,17,8,'#c98b4b')+E(20,25,17,8,'#e6b877')+E(20,21,17,8,'#f7e0b0')+C(13,20,2,'#d9a45e')+C(24,23,2.3,'#d9a45e')+C(26,18,1.6,'#d9a45e')+C(18,24,1.3,'#d9a45e'),'tortilla,wrap,taco,burrito,rapidita,fajita,masa,masa de empanada,masa de hoja,hojarasca,panqueque,masa para pizza,arepa'],
+torta:['Tortas y queques',()=>P('M4 20h32v14c0 2-1 3-3 3H7c-2 0-3-1-3-3z','#f5cf8e')+R(4,26,32,4,'#e2557f')+P('M4 20c0-6 32-6 32 0v2c-3 4-5 0-8 1s-5 3-8 0-5 2-8 0-6 2-8-1z','#fff')+R(18.5,7,3,9,'#2f9be0')+P('M20 1c-3 4-2 6 0 6s3-2 0-6z','#f28a2a')+P('M31 23c3 0 5-1 5-1v12c0 2-1 3-3 3h-2z',Z),'torta,queque,pastel,kuchen,brazo de reina,muffin,cupcake,pie,cheesecake,berlin,dona,donut,brownie,panettone,alfajor,chilenito,empolvado,vela de cumpleanos'],
+/* carnes */
+pollo:['Pollo',()=>P('M7 33l9-9 4 4-9 9c-1 2-4 1-4-1-2 0-3-2 0-3z','#fff')+P('M15 23C13 12 21 3 30 5s9 13 2 19-14 7-17 4-1-3 0-5z','#d9812f')+P('M32 24c-7 6-14 7-17 4 9 0 18-9 17-22 6 4 6 13 0 18z','#b0601d')+T('M20 14c1-3 3-5 6-5','#f5b06a',2.5),'pollo,trutro,pechuga,ala,alita,filetillo,pavo entero,pavo,gallina,truto,pollo asado,tuto,super pollo'],
+carne:['Carne',()=>P('M5 22C3 11 14 5 24 6s14 9 11 17-9 4-13 8S7 34 5 22z','#fff')+P('M8 22C7 13 15 9 23 9.500s11 7 9 12-8 3-12 7S9 31 8 22z','#d8403c')+C(24,16,4,'#fff')+C(24,16,1.800,'#e3c9b5')+T('M12 21c2-4 4-5 7-5','#f58e86',2),'carne,vacuno,cerdo,lomo,posta,asado,molida,carne molida,chuleta,costillar,bistec,filete,plateada,entrana,sobrecostilla,osobuco,cordero,huachalomo,asiento,abastero,punta de ganso,pulpa,tapapecho,chancho,anticucho,churrasco,palanca'],
+vienesa:['Vienesas y longanizas',()=>T('M6 12c6 10 16 14 28 10','#c2412d',9)+T('M6 26c6 8 16 11 28 7','#d85a3a',9)+T('M9 12c5 6 10 9 17 9.500M9 26c5 4 10 7 17 7','#f59a80',2),'vienesa,longaniza,chorizo,salchicha,prieta,choricillo,hot dog,completo,gorda,choripan'],
+jamon:['Jamón y fiambres',()=>P('M4 20C4 10 12 5 21 6s15 8 15 15-7 13-16 13S4 29 4 20z','#f7a3a0')+P('M8 20c0-7 6-11 13-10s11 6 11 11-5 9-12 9-12-4-12-10z','#ee7d7c')+C(20,19,3.5,'#fff')+C(20,19,1.5,'#e3c9b5')+T('M12 24c3 3 6 3 9 3','#f9c4c1',2),'jamon,mortadela,salame,fiambre,tocino,pate,pavo cocido,jamon de pavo,pechuga de pavo,arrollado,queso de cabeza,jamonada,pf,panceta,bacon,cecina,pepperoni'],
+pescado:['Pescado y mariscos',()=>P('M2 20C9 7 23 7 30 20 23 33 9 33 2 20z','#4aa3d8')+P('M27 20l11-9c-2 6-2 12 0 18z','#2f7fb8')+P('M2 20c7 4 20 5 28 0-7 13-21 13-28 0z','#bfe3f5')+C(10,17,2.200,'#fff')+C(10,17,1.100,'#1b1c3a')+T('M16 14c2 3 2 8 0 11','#2f7fb8',2),'pescado,salmon,merluza,reineta,camaron,marisco,chorito,almeja,trucha,pulpo,calamar,surimi,congrio,kanikama,macha,jaiba,ostion,ceviche'],
+hamburguesa:['Hamburguesas',()=>P('M4 17C4 3 36 3 36 17z','#d98f3e')+[[13,11],[20,8.5],[27,11]].map(a=>E(a[0],a[1],1.6,1,'#fff3d0')).join('')+T('M4 20c3 3 5-2 8 0s5 2 8 0 5 2 8 0 5 1 8 0','#5fa83a',4)+R(4,23,32,6,'#7a3f1e',3)+P('M4 30h32v2c0 3-2 5-5 5H9c-3 0-5-2-5-5z','#c97c30'),'hamburguesa,not burger,hamburguesa de soya,churrasco de pollo'],
+nugget:['Nuggets y congelados',()=>P('M3 15c1-7 9-7 12-4s4 9-1 11-12 0-11-7z','#e39a3b')+P('M20 11c4-6 14-4 15 3s-6 10-11 7-6-6-4-10z','#d08528')+P('M9 28c2-6 12-7 17-3s2 12-6 12S7 34 9 28z','#edab4c')+T('M7 14c1-1 2-2 4-2M25 12c2-1 3-1 5 0M14 29c2-2 4-2 7-1','#f9d69a',2),'nugget,congelado,croqueta,apanado,empanizado,milanesa'],
+pizza:['Pizza',()=>P('M3 8c10-6 24-6 34 0l-3 5C25 8 15 8 6 13z','#c97c30')+P('M6 13c9-5 19-5 28 0L20 38z','#ffd24d')+C(16,17,3,'#d8403c')+C(25,17,3,'#d8403c')+C(20,26,2.8,'#d8403c')+C(20.5,12.5,1.200,'#4c9a34'),'pizza'],
+empanada:['Empanadas',()=>P('M3 27C3 13 12 7 20 7s17 6 17 20c-9 5-25 5-34 0z','#e0a04b')+T('M4 27c2 3 4 0 6 2.500s4 0 6 1.500 5 0 7 0 4 1 6-1.500 5 .5 7-2.500','#b8692a',3)+T('M12 17c2-3 5-4 8-4','#f9dca6',2.5),'empanada,sopaipilla,arrollado primavera,calzon roto,pastelito'],
+/* bebidas */
+agua:['Agua',()=>bot('#2f6be0','#a9ddf5','#2f9be0',gota(20,22,'#fff').replace('<path','<path transform="translate(7 8.500) scale(.65)"')),'agua,agua mineral,cachantun,vital,benedictino,agua con gas,agua sin gas,agua purificada,puyehue,mineral,agua tonica'],
+bebida:['Bebidas',()=>bot('#e8453c','#4a2417','#e8453c',T('M12 28c4-4 6 2 14-3','#fff',2)),'bebida,coca cola,coca,cocacola,pepsi,fanta,sprite,bilz,pap,kem,canada dry,ginger ale,crush,limon soda,7up,seven up,schweppes,inca kola,gaseosa,kem piña,orange crush,tonica,refresco,pepsi zero'],
+energetica:['Energéticas e isotónicas',()=>P('M11 6l2-3h14l2 3v29l-2 3H13l-2-3z','#1b1c3a')+R(13,2,14,3,'#b9c3d6',1)+P('M22 9l-8 13h5l-2 10 9-14h-6z','#ffcf33')+P('M26 3h1l2 3v29l-2 3h-1z','#ffffff30'),'energetica,red bull,redbull,monster,score,gatorade,powerade,isotonica,bebida energetica,electrolit,speed'],
+jugo:['Jugos',()=>P('M8 9h20v29H8z','#ff9327')+T('M22 9V4l5-2','#e8453c',2.5)+C(18,23,7.500,'#fff')+C(18,23,6,'#ffb547')+T('M18 18v10M13 23h10M14.500 19.500l7 7M21.500 19.500l-7 7','#fff',1.2)+P('M28 9l4 3v26h-4z','#c96a10'),'jugo,nectar,watts,andina,zumo,tang,zuko,livean,limonada,naranjada,jugo en polvo,te helado,ice tea,smoothie,vivo'],
+cerveza:['Cerveza',()=>P('M6 12h21v24c0 1-1 2-2 2H8c-1 0-2-1-2-2z','#f2a51f')+T('M27 17h4c3 0 4 2 4 4v6c0 3-2 5-4 5h-4','#d5dbe8',3.500)+P('M4 13c-1-5 4-7 6-5 2-5 10-5 12 0 4-2 8 2 6 5-1 3-4 3-6 2-2 4-5 3-7 1-4 3-10 2-11-3z','#fff')+T('M12 21v11M17 21v11M22 21v11','#ffd27a',2),'cerveza,chela,escudo,cristal,heineken,corona,kunstmann,royal guard,becker,stella artois,budweiser,austral,michelada,sidra'],
+vino:['Vino y espumante',()=>vino('#7a1f3d','#5a1730','#f7eedd'),'vino,vino tinto,vino blanco,carmenere,cabernet,merlot,sauvignon,champana,champagne,espumante,casillero del diablo,gato,120,sangria,terremoto,pipeno'],
+licor:['Pisco y licores',()=>R(16,2,8,6,'#b8692a',1)+P('M17 8h6v5h6c1 0 2 1 2 2v21c0 1-1 2-2 2H11c-1 0-2-1-2-2V15c0-1 1-2 2-2h6z','#f0c987')+R(9,20,22,11,'#fff')+estr(20,25.5,'#b8692a')+P('M27 13h2c1 0 2 1 2 2v21c0 1-1 2-2 2h-2z',Z),'pisco,ron,vodka,whisky,whiskey,gin,tequila,licor,fernet,aperol,mistral,alto del carmen,capel,jagermeister,baileys,cola de mono,ramazzotti,copete,trago'],
+hielo:['Hielo',()=>R(5,17,17,17,'#a9ddf5',3)+R(18,20,17,17,'#7cc8ec',3)+R(12,4,17,17,'#d3f0fb',3)+T('M16 9h4M9 22h3M23 25h4','#fff',2.5),'hielo'],
+/* dulces y snacks */
+galleta:['Galletas',()=>C(15,16,12,'#c97c30')+C(15,16,10,'#e3a355')+[[11,12],[18,11],[13,19],[19,17]].map(a=>C(a[0],a[1],1.900,'#5d351d')).join('')+C(27,27,11,'#b8692a')+C(27,27,9.200,'#dc9848')+[[24,23],[31,25],[25,30],[30,32]].map(a=>C(a[0],a[1],1.900,'#5d351d')).join(''),'galleta,oreo,triton,tritón,morocha,soda,galleta de soda,galleta de agua,criollita,mckay,costa,frac,tuareg,obsesion,museo,kuky,champana galleta,oblea,agua light,limon galleta,cracker,mini oreo,chocman'],
+snack:['Papas fritas y snacks',()=>P('M7 4l3 2 3-2 3 2 4-2 4 2 3-2 3 2 3-2-1 16 1 16-3 2-3-2-3 2-4-2-4 2-3-2-3 2-3-2 1-16z','#ffcf33')+P('M7.600 14h24.800l-.4 6 .4 6H7.600l.4-6z','#e8453c')+E(16,20,6,4,'#ffe08a')+E(24,21,5.500,3.600,'#f7c526')+P('M30 6l3-2-1 16 1 16-3 2z',Z),'papas fritas,papa frita,snack,lays,doritos,ramitas,cheetos,suflitos,cheezels,chis pop,evercrisp,marco polo,nachos,pringles,papas lays,kryzpo,papas marco polo,tortillita,papas hilo,papitas,picoteo,stax'],
+cabritas:['Cabritas',()=>[[12,10],[20,7],[28,10],[16,13],[24,13]].map(a=>C(a[0],a[1],5,'#fff6d6')).join('')+[[13,9],[22,6],[27,12]].map(a=>C(a[0],a[1],1.500,'#f2c230')).join('')+P('M7 15h26l-4 23H11z','#fff')+P('M7 15h5.200l1.800 23h-3zM17.400 15h5.200l-.7 23h-3.800zM27.800 15H33l-4 23h-3z','#e8453c'),'cabrita,popcorn,palomita,maiz para cabritas,crispeta'],
+mani:['Maní y frutos secos',()=>P('M13 4c6-1 9 4 8 9s4 5 7 9 2 13-6 14-11-5-11-10-5-7-6-11 2-10 8-11z','#d9a45e')+T('M13 9c1 3 0 6 2 9M18 27c1 3 3 4 5 5M10 13h7M17 24l8-1','#a86f2d',2),'mani,fruto seco,almendra,nuez,nuece,nuec,castana,pistacho,mix,avellana,mix de frutos secos,pasa,mani salado,cranberry,ciruela seca,datil,maravilla pelada'],
+chocolate:['Chocolate',()=>G('rotate(12 20 20)',R(9,3,22,34,'#6b3a1c',2)+[0,1].map(x=>[0,1,2].map(y=>R(11.500+x*9,5.500+y*6.500,8,5.300,'#8a4f2a',1)).join('')).join('')+P('M7 22l4-2 4 2 5-2 5 2 4-2 4 2v14c0 1-1 2-2 2H9c-1 0-2-1-2-2z','#7a4bb8')+R(12,27,16,5,'#ffcf33',1)),'chocolate,sahne nuss,sahne-nuss,super 8,trencito,snickers,kit kat,milka,bombon,capri,golpe,rolls,chubi,m&m,hershey,vizzio,nestle,ferrero,negrita,barra de chocolate,prestigio,twix'],
+dulce:['Dulces y chicles',()=>P('M3 12l9 5v6l-9 5c1-5 1-11 0-16zM37 12l-9 5v6l9 5c-1-5-1-11 0-16z','#ff8fb3')+C(20,20,10.500,'#e2557f')+T('M14 14c5 2 8 6 9 14M20 10.500c5 3 8 7 9 11','#fff',2.500),'dulce,caramelo,chicle,gomita,masticable,caluga,koyak,chupete dulce,marshmallow,malvavisco,halls,menta dulce,mentitas,ambrosoli,frugele,golosina,turron,koyac,coyac,pastilla de menta'],
+helado:['Helados',()=>P('M11 19h18l-9 20z','#d98f3e')+T('M14 22l9 9M26 22l-8 10','#a8621f',1.500)+C(14,14,7,'#ff9fbd')+C(26,14,7,'#fff3d0')+C(20,9,7.500,'#8a4f2a')+R(9,17,22,4,'#f0b264',2)+C(20,2.500,2.300,'#e8453c'),'helado,cassata,savory,centella,paleta,chomp,magnum,bresler,mega,trendy,cola de tigre'],
+/* frutas */
+platano:['Plátano',()=>P('M9 4c1-1 4-1 4 1 0 12 9 20 24 20 2 2 0 5-3 6C17 36 6 22 9 4z','#ffd633')+P('M37 25c2 2 0 5-3 6C22 35 12 28 9.500 17 15 26 25 30 37 25z','#e8b117')+R(8.500,2,5,4,'#6b4423',1),'platano,banana,platano maduro'],
+manzana:['Manzana',()=>manz('#e23b3b'),'manzana,fruta,manzana roja'],
+manzanav:['Manzana verde y membrillo',()=>manz('#8cc63e'),'manzana verde,membrillo,guayaba'],
+pera:['Pera',()=>P('M20 7c5 0 6 5 7 10s7 7 7 13-6 8-14 8-14-2-14-8 6-8 7-13 2-10 7-10z','#b5cf3f')+P('M24 8c2 2 2.500 6 3 9 1 5 7 7 7 13s-6 8-14 8c9-3 9-15 4-30z',Z)+T('M20 8c0-3 1-5 2-6','#6b4423')+hoja(20,7),'pera'],
+naranja:['Naranja y mandarina',()=>bola('#ff9327',hoja(22,10)+C(17,28,.9,'#d97310')+C(23,30,.9,'#d97310')+C(24,24,.9,'#d97310')),'naranja,mandarina,clementina,pomelo,tangerina'],
+limon:['Limón',()=>P('M4 22c0-3 2-4 4-7C13 7 26 7 31 14c2 3 5 4 6 7s-3 5-5 8c-5 8-18 8-23 1-2-3-5-5-5-8z','#ffe23d')+P('M31 14c2 3 5 4 6 7s-3 5-5 8c-4 6-11 7-17 5 12-1 19-10 16-20z','#e8b917')+T('M12 17c2-3 5-4 8-4','#fffbd0',2.500),'limon,limon de pica,lima'],
+uva:['Uva',()=>T('M20 9V3','#6b4423')+hoja(20,8)+[[11,13],[20,12],[29,13],[15.500,20],[24.500,20],[20,27],[12,24],[28,24],[20,34]].map(a=>C(a[0],a[1],5,'#7a4bb8')+C(a[0]-1.500,a[1]-1.500,1.300,'#b797e6')).join(''),'uva,parron'],
+frutilla:['Frutilla y berries',()=>P('M20 38C9 34 3 21 7 14c3-5 9-4 13-2 4-2 10-3 13 2 4 7-2 20-13 24z','#e8304a')+[[13,19],[20,18],[27,19],[16,26],[24,26],[20,32]].map(a=>E(a[0],a[1],1,1.500,'#ffe08a')).join('')+P('M20 14c-4 2-8 1-10-3 3-2 5-1 7 0-1-3 0-6 3-8 3 2 4 5 3 8 2-1 4-2 7 0-2 4-6 5-10 3z','#4c9a34'),'frutilla,frambuesa,mora,berries,berry,fresa,fruta congelada'],
+arandano:['Arándanos',()=>[[13,16],[27,15],[20,27]].map(a=>C(a[0],a[1],9,'#3f57b8')+C(a[0]-3,a[1]-3,2,'#8fa2ec')+estr(a[0]+1,a[1],'#22337f')).join(''),'arandano,maqui,murta'],
+cereza:['Cerezas y guindas',()=>T('M12 24C13 13 19 7 28 4M27 26c1-9 1-16 1-22','#5b8a2d',2.500)+C(12,29,8.500,'#c81f3a')+C(28,29,8.500,'#dd2f49')+C(9,26,2,'#ffffff90')+C(25,26,2,'#ffffff90')+P('M28 4c-6-3-11-1-13 3 5 3 11 1 13-3z','#4c9a34'),'cereza,guinda,ciruela'],
+durazno:['Durazno y damasco',()=>bola('#ffa95c',P('M20 8c-6 8-6 20-2 30a15 15 0 0 1-6-28c3-2 5-2 8-2z','#ff7f5c')+hoja(22,10)),'durazno,damasco,nectarin,nectarina,durazno en conserva,papaya'],
+sandia:['Sandía',()=>P('M2 14c2 28 34 28 36 0z','#3f8f3a')+P('M5 14c2 23 28 23 30 0z','#e9f5cf')+P('M7.500 14c2 19 23 19 25 0z','#ee4153')+[[14,18],[20,17],[26,18],[17,23],[23,23]].map(a=>E(a[0],a[1],1,1.600,'#1b1c3a')).join(''),'sandia'],
+melon:['Melón',()=>bola('#e9d27a',T('M20 8c-9 7-9 23 0 30M20 8c9 7 9 23 0 30M6 19c9 4 19 4 28 0M6 28c9 4 19 4 28 0','#bfa24a',1.500)+T('M20 9V4','#5b8a2d',3)),'melon,melon calameno,tuna'],
+pina:['Piña y mango',()=>P('M20 15C17 9 10 8 8 4c5-1 8 1 10 4 0-3 1-6 2-7 1 1 2 4 2 7 2-3 5-5 10-4-2 4-9 5-12 11z','#4c9a34')+E(20,26,11.500,12.500,'#f2b21f')+T('M12 18l15 17M9 24l12 14M18 14l13 14M28 18L13 35M31 24L19 38M22 14L9 28','#c07f12',1.500),'pina,anana,pina en conserva'],
+mango:['Mango',()=>P('M9 30C2 20 10 6 23 6c9 0 14 8 12 16-3 13-19 18-26 8z','#ffb02e')+P('M9 30C4 23 7 13 14 9c-2 9 3 19 14 24-7 3-15 2-19-3z','#ee6a3a')+T('M22 11c4 0 7 2 8 5','#ffe3a0',2.500)+hoja(26,8),'mango,maracuya'],
+kiwi:['Kiwi',()=>E(20,21,16,15,'#8a6437')+E(20,21,13.500,12.500,'#9ccf3c')+E(20,21,4.500,4,'#f4f7d2')+[0,45,90,135,180,225,270,315].map(a=>G(`rotate(${a} 20 21)`,E(20,12.800,.9,1.700,'#1b1c3a'))).join(''),'kiwi,chirimoya'],
+coco:['Coco',()=>C(20,21,16,'#6b4423')+E(20,19,13,11.500,'#fff')+E(20,19,9,7.500,'#e3ecf5')+P('M36 21a16 16 0 0 1-22 15c10 0 19-7 20-22 1 2 2 4 2 7z',Z),'coco,coco rallado,agua de coco'],
+/* verduras */
+palta:['Palta',()=>P('M20 3c6 0 7 7 9 12 2 4 6 7 6 13 0 7-7 10-15 10S5 35 5 28c0-6 4-9 6-13 2-5 3-12 9-12z','#3f6f27')+P('M20 7c4 0 5 5 6 9 2 5 6 7 6 12s-5 7-12 7-12-2-12-7 4-7 6-12c1-4 2-9 6-9z','#dcea7a')+C(20,26,6.500,'#8a5a2b')+C(18,24,1.800,'#c08e55'),'palta,aguacate,palta hass,guacamole'],
+tomate:['Tomate',()=>P('M20 11c9-4 17 2 17 12 0 9-8 15-17 15S3 32 3 23c0-10 8-16 17-12z','#ee4430')+P('M31 10c4 2 6 7 6 13 0 9-8 15-17 15 11-4 16-16 11-28z',Z)+P('M20 14c-3 1-6 3-9 2 2-3 4-4 6-4-2-2-4-2-6-5 4 0 6 1 8 3 0-3 0-5 2-8 1 3 1 5 1 8 2-2 5-3 8-2-2 3-4 3-6 4 2 0 4 2 5 4-3 1-6 0-9-2z','#4c9a34')+C(10,21,2.500,'#ffffff80'),'tomate,tomate cherry,cherry'],
+papa:['Papas',()=>P('M4 24C2 14 12 6 22 7s16 8 14 17-10 12-18 12S5 32 4 24z','#d2a268')+P('M36 24c-2 9-10 12-18 12-5 0-8-1-11-4 14 2 24-6 26-19 3 3 4 7 3 11z','#b07f45')+[[14,17],[23,14],[19,25],[28,22]].map(a=>E(a[0],a[1],1.700,1.100,'#8f6330')).join(''),'papa,camote,papa duquesa,papa prefrita'],
+cebolla:['Cebolla',()=>P('M20 4c1 6 3 7 8 10 5 2 8 6 8 11 0 7-7 11-16 11S4 32 4 25c0-5 3-9 8-11 5-3 7-4 8-10z','#c878a4')+T('M20 12c-8 6-9 16-4 23M20 12c8 6 9 16 4 23M20 11v25','#a1517d',1.500)+T('M17 37l-2 2M20 37v2M23 37l2 2','#8f6330',1.500),'cebolla,cebolla morada'],
+cebollin:['Cebollín y puerro',()=>T('M17 26C15 16 11 9 7 3M20 26V2M23 26c2-10 6-17 10-23','#5fa83a',4.500)+P('M14 24h12l1 8c0 4-3 6-7 6s-7-2-7-6z','#fff')+P('M22 24h4l1 8c0 4-3 6-7 6 3-3 3-8 2-14z','#d5e3c5'),'cebollin,ciboulette,puerro,esparrago'],
+ajo:['Ajo',()=>P('M18 3h4c0 6 2 8 7 12 5 3 7 7 7 12 0 6-6 10-16 10S4 33 4 27c0-5 2-9 7-12 5-4 7-6 7-12z','#f7f2ea')+T('M19 11c-6 6-8 16-5 25M21 11c6 6 8 16 5 25','#c9b6d6',1.800)+P('M29 15c5 3 7 7 7 12 0 6-6 10-16 10 8-3 12-12 9-22z',Z),'ajo,jengibre,diente de ajo,ajo pelado'],
+zanahoria:['Zanahoria',()=>P('M20 13C17 7 11 7 9 3c5-1 8 1 10 4 0-3 1-5 2-6 2 2 2 4 2 6 2-3 5-4 9-3-2 4-9 4-12 9z','#4c9a34')+P('M11 15c3-4 15-4 18 0 2 4-5 24-9 24S9 19 11 15z','#ff8327')+P('M25 13c2 .3 3 1 4 2 2 4-5 24-9 24 4-7 6-17 5-26z',Z)+T('M12 20h5M22 25h4M15 29h4','#d9610f',1.800),'zanahoria'],
+lechuga:['Lechuga y hojas verdes',()=>P('M20 4c5-3 9 1 9 4 5 0 8 4 6 8 4 4 2 9-2 10 0 5-5 8-13 11C12 34 7 31 7 26c-4-1-6-6-2-10-2-4 1-8 6-8 0-3 4-7 9-4z','#6fb536')+P('M20 10c3-2 6 0 6 3 4 1 5 4 3 7 2 4-1 7-9 13-8-6-11-9-9-13-2-3-1-6 3-7 0-3 3-5 6-3z','#a5d85f')+T('M20 14v20M20 22l-5-4M20 22l5-4M20 28l-4-3M20 28l4-3','#e4f5c4',2),'lechuga,repollo,espinaca,acelga,rucula,kale,ensalada,verdura,apio,berro,endivia,hidroponica,rabano'],
+hierbas:['Cilantro y perejil',()=>T('M20 38C20 28 14 24 11 18M20 38V14M20 38c0-10 6-14 9-20','#4c8f2d',2.200)+[[11,13],[20,8],[29,13],[7,18],[33,18],[15,18],[25,18]].map(a=>C(a[0],a[1],5,'#5fae3a')).join('')+[[11,12],[20,7],[29,12]].map(a=>C(a[0],a[1],2,'#9ad46a')).join('')+R(16,29,8,4,'#e8453c',1),'cilantro,perejil,albahaca,hierbabuena,ciboulette fresco,eneldo'],
+brocoli:['Brócoli y coliflor',()=>P('M16 22h8l2 14c0 3-12 3-12 0z','#a5cf6a')+[[10,18],[30,18],[20,20],[14,11],[26,11],[20,8]].map(a=>C(a[0],a[1],7,'#4c9a34')).join('')+[[12,10],[20,6],[28,16],[9,17],[20,17]].map(a=>C(a[0],a[1],2.200,'#79c257')).join(''),'brocoli,coliflor,brusela,repollito'],
+pepino:['Pepino y zapallo italiano',()=>G('rotate(-35 20 20)',R(1,13,38,14,'#3f8f3a',7)+T('M7 17h18M12 23h20','#7cc257',2)+E(37,20,2,5,'#cfe8a5')),'pepino,zapallo italiano,zucchini,pepinillo,alcaparra,aceituna,pickle,pepino dulce'],
+zapallo:['Zapallo',()=>T('M20 10V4l4-2','#5b8a2d',3.500)+E(10,23,8,12,'#e8791a')+E(30,23,8,12,'#d0660f')+E(20,23,10,14,'#ff9327')+T('M16 13c-3 6-3 14 0 20M24 13c3 6 3 14 0 20','#d97310',1.500),'zapallo,calabaza,zapallo camote,butternut'],
+pimenton:['Pimentón y ají',()=>T('M20 12c0-5 1-7 4-9','#4c8f2d',4)+P('M20 12c5-3 14-3 15 6 1 8-4 20-9 20-3 0-4-2-6-2s-3 2-6 2C9 38 4 26 5 18c1-9 10-9 15-6z','#e8302f')+P('M31 11c2 1 4 3 4 7 1 8-4 20-9 20 5-8 8-18 5-27z',Z)+T('M11 18c0-2 1-3 3-3','#ff9d94',2.500),'pimenton,aji,morron,pimiento,aji verde,rocoto,jalapeno'],
+champinon:['Champiñones',()=>P('M14 21h12l1 13c0 5-14 5-14 0z','#f7eedd')+P('M3 21C3 1 37 1 37 21c0 4-34 4-34 0z','#d9b48c')+C(13,13,2.500,'#f7eedd')+C(23,9,2.200,'#f7eedd')+C(29,16,2,'#f7eedd')+P('M23 23h3l1 11c0 3-3 4-6 4 2-4 3-9 2-15z',Z),'champinon,hongo,seta,callampa'],
+betarraga:['Betarraga y berenjena',()=>T('M20 14C18 8 14 5 11 3M20 14V2M20 14c2-6 6-9 9-11','#4c9a34',3.500)+P('M20 13c8-2 14 3 14 9 0 8-8 11-12 13l-2 4-2-4C14 33 6 30 6 22c0-6 6-11 14-9z','#8e2157')+T('M11 21c0-3 2-4 4-5','#cf6a9b',2.500),'betarraga,remolacha'],
+berenjena:['Berenjena',()=>P('M24 10c8 2 12 9 10 17-3 10-19 14-26 7s-2-14 6-16 5-9 10-8z','#5a2d82')+P('M34 27c-3 10-19 14-26 7 11 2 22-8 22-21 4 3 6 8 4 14z',Z)+P('M19 10c2-2 3-3 4-7l5 1c-1 3 0 5 2 7-3 3-8 3-11-1z','#4c9a34')+T('M13 24c1-3 4-4 6-5','#a77bd0',2.500),'berenjena'],
+/* aseo del hogar */
+lavaloza:['Lavaloza',()=>apretar('#fff','#3fae49',estr(20,25,'#3fae49')),'lavaloza,quix,quicks,quick,quics,cuix,quic,magistral,lavaplatos,jabon de loza,lava loza,axion,detergente de loza,finish,pastilla de lavavajilla'],
+detergente:['Detergente',()=>bidon('#e8453c','#2f6be0',estr(14.5,28.500,'#e8453c')),'detergente,omo,ariel,drive,skip,rinso,persil,bio frescura,jabon de ropa,quitamanchas,vanish,woolite,detergente liquido,detergente en polvo'],
+suavizante:['Suavizante',()=>bidon('#4aa3e8','#fff',C(12,28.500,2.500,'#ff9fbd')+C(17,28.500,2.500,'#ff9fbd')),'suavizante,soft,downy,fuzol,suavizante de ropa'],
+cloro:['Cloro',()=>bidon('#f4f6fb','#2f6be0',R(6,24,17,9,'#2f6be0')+gota(14.5,24.500,'#fff').replace('<path','<path transform="translate(4.500 9) scale(.68)"')),'cloro,clorinda,clorox,cloro gel,lavandina,clorogel'],
+limpiador:['Limpiadores',()=>spray('#4ac0c9'),'limpiavidrio,limpiador,desengrasante,cif,lysoform,desinfectante,mr musculo,poett,limpiapiso,igenix,antigrasa,limpia vidrio,limpia piso,lustramueble,cera,quitasarro,sarricida,anticongelante,limpiador de bano,harpic,amonio cuaternario,windex,excell,limpiatodo'],
+esponja:['Esponjas y paños',()=>P('M3 19l24-9 10 6v11l-24 9-10-6z','#ffd633')+P('M3 19l10 6 24-9v4l-24 9-10-6z','#3fae49')+P('M3 23l10 6v7L3 30z','#e0b010')+C(19,31,1.500,'#d9a510')+C(26,28,1.800,'#d9a510')+C(32,24,1.300,'#d9a510'),'esponja,virutilla,pano,trapo,pano de cocina,scotch brite,toallita desinfectante,pano amarillo'],
+escoba:['Escoba y trapero',()=>G('rotate(20 20 20)',R(18.500,0,3,22,'#b8692a',1.500)+P('M12 21h16l4 17H8z','#ffcf33')+R(12,19,16,5,'#e8453c',1)+T('M14 28l-1 9M20 28v9M26 28l1 9','#d99a10',1.500)),'escoba,pala,trapero,mopa,escobillon,plumero,balde,escobilla'],
+confort:['Papel higiénico',()=>rollo(P('M30 13h4v22l-4 3z','#fff')),'confort,papel higienico,elite,papel bano,papel de bano,higienico,noble,papel confort,rollo'],
+nova:['Toalla de papel',()=>P('M10 6v29c0 4 20 4 20 0V6z','#fff')+P('M24 9.500V37.700c4-.4 6-1.200 6-2.700V6z','#d5dbe8')+E(20,6,10,4,'#eef2fa')+E(20,6,3.500,1.500,'#b58a5c')+T('M14 16l3 3-3 3M14 27l3 3-3 3','#7cc8ec',2),'nova,toalla nova,toalla de papel,toallin,papel absorbente,toalla absorbente,papel de cocina'],
+servilleta:['Servilletas y pañuelos',()=>P('M4 18h32v16c0 2-1 3-3 3H7c-2 0-3-1-3-3z','#4aa3e8')+P('M11 18C9 9 17 11 16 3c6 1 6 6 9 5s4 5 4 10z','#fff')+E(20,18.500,11,2.500,'#2f6fb0')+P('M11 18c1-6 6-5 7-10 3 4 1 7 11 10z','#fff')+P('M30 18h6v16c0 2-1 3-3 3h-3z',Z),'servilleta,panuelo,kleenex,panuelo desechable,toallita facial'],
+basura:['Bolsas de basura',()=>P('M20 11c13 2 16 13 14 21-1 5-5 6-14 6S7 37 6 32C4 24 7 13 20 11z','#3a3d5c')+P('M14 3l6 3 6-3-3 8h-6z','#3a3d5c')+R(15,9,10,3.500,'#e8453c',1.700)+T('M12 22c1-3 3-5 5-6','#7b7fa6',2.500)+P('M30 15c4 4 5 11 4 17-1 5-5 6-14 6 9-3 12-12 10-23z','#1b1c3a55'),'basura,bolsa de basura,bolsa basura'],
+bolsa:['Bolsas',()=>P('M6 13h28l-2 23c0 1-1 2-2 2H10c-1 0-2-1-2-2z','#f0c987')+T('M13 17V9c0-7 14-7 14 0v8','#b8692a',2.500)+P('M28 13h6l-2 23c0 1-1 2-2 2h-3z',Z),'bolsa ziploc,ziploc,bolsa hermetica,bolsa de regalo,bolsa reutilizable'],
+alusa:['Alusa y papel aluminio',()=>P('M3 16l28-7 6 6v11L9 33l-6-6z','#8a5bd0')+P('M3 16l6 6v11l-6-6z','#6539a8')+P('M9 22l28-7v3L9 25z','#ffcf33')+P('M12 24l19-4.700v14L12 38z','#dfe6f2')+P('M22 21.500l9-2.200v14l-9 2.200z','#c3cddd'),'alusa,alusa foil,film,papel aluminio,aluminio,papel mantequilla,alusa plas,alusaplas,papel film,papel de horno,foil'],
+guante:['Guantes',()=>P('M10 38V24L5 18c-2-3 2-5 4-3l3 3V8c0-3 4-3 4 0V5c0-3 4-3 4 0v1c0-3 4-3 4 0v3c0-3 4-3 4 0v17c0 4-2 5-2 12z','#ffcf33')+R(9,32,18,6,'#e0a510',1)+T('M16 9v8M20 7v10M24 9v8','#d99a10',1.500),'guante,guante de goma,mascarilla'],
+fosforo:['Fósforos, velas y encendido',()=>P('M4 17h32v17H4z','#e8453c')+R(4,17,32,4,'#f0c987')+R(4,30,32,4,'#6b3a1c')+R(13,4,3,14,'#f0c987')+R(24,6,3,12,'#f0c987')+P('M14.500 0c-4 4-2 7 0 7s4-3 0-7z','#f28a2a')+E(25.500,6,2.500,3,'#b82e2c')+estr(20,25.500,'#ffcf33'),'fosforo,encendedor,vela,incienso,iniciador,vela aromatica,firelighter'],
+carbon:['Carbón y asado',()=>P('M8 6h24l3 30c0 1-1 2-2 2H7c-1 0-2-1-2-2z','#4a3b34')+P('M20 11c5 5 8 8 8 13s-4 8-8 8-8-3-8-8c0-3 2-4 3-7 2 1 3 2 3 4 2-2 3-5 2-10z','#f28a2a')+P('M20 21c3 3 4 4 4 6.500S22 31 20 31s-4-1-4-3.500 3-3 4-6.500z','#ffd633'),'carbon,lena,asado carbon,parrilla,briqueta,gas,balon de gas,parafina'],
+ampolleta:['Ampolletas',()=>P('M20 2c8 0 13 6 13 13 0 8-7 9-7 15H14c0-6-7-7-7-15C7 8 12 2 20 2z','#ffe066')+T('M16 17l4 4 4-4M20 21v8','#e0a510',2)+R(14,30,12,3,'#b9c3d6',1)+R(14,33.500,12,3,'#8d93a8',1)+P('M17 37h6l-1 2h-4z','#1b1c3a')+T('M13 12c1-3 3-4 5-5','#fff',2.500),'ampolleta,luz,foco,bombilla,luce,linterna,ampolleta led'],
+pila:['Pilas',()=>G('rotate(18 20 20)',R(9,8,10,28,'#2a2d47',2)+R(9,8,10,9,'#e8a019',2)+R(12,4,4,4,'#b9c3d6',1)+R(22,8,10,28,'#2a2d47',2)+R(22,8,10,9,'#e8a019',2)+R(25,4,4,4,'#b9c3d6',1)+cruz(27,26,'#fff').replace(/<rect/g,'<rect opacity=".9"')+T('M11.500 26h5','#fff',3)),'pila,bateria,duracell,energizer,pila aa,pila aaa'],
+insecticida:['Insecticida',()=>R(15,2,10,5,'#1b1c3a',1)+R(11,8,18,30,'#d8302a',3)+R(11,17,18,13,'#fff')+E(20,24,3,4,'#1b1c3a')+T('M15 21l3 1.500M25 21l-3 1.500M15 25h3M25 25h-3','#1b1c3a',1.300)+R(25,8,4,30,Z,2),'insecticida,raid,veneno,baygon,matamosca,mata zancudo,repelente,mata hormiga,off,mosquito'],
+ambiental:['Desodorante ambiental',()=>R(14,2,12,6,'#fff',2)+R(11,8,18,30,'#7a4bb8',3)+R(11,17,18,13,'#f3ecff')+[0,72,144,216,288].map(a=>G(`rotate(${a} 20 23.500)`,E(20,20,1.900,2.800,'#e2557f'))).join('')+C(20,23.500,1.700,'#ffcf33')+R(25,8,4,30,Z,2),'desodorante ambiental,glade,aromatizante,ambientador,lysol,aromatizador,spray ambiental,air wick'],
+/* cuidado personal */
+shampoo:['Shampoo',()=>T('M20 8V4h7','#1b1c3a',3)+R(15,7,10,5,'#1b1c3a',1)+R(9,12,22,26,'#e2557f',5)+R(9,20,22,11,'#fff')+T('M14 27c2-4 4 1 6-2s4 1 6-2','#e2557f',2)+P('M26 12c3 0 5 2 5 5v16c0 3-2 5-5 5z',Z),'shampoo,champu,acondicionador,balsamo,sedal,pantene,head & shoulders,elvive,gel de ducha,jabon liquido,shampo,gel de pelo,gel,tinte,tintura,mascara capilar,tresemme,crema de peinar,dove'],
+jabon:['Jabón',()=>P('M4 23c0-6 5-8 16-8s16 2 16 8v5c0 6-5 8-16 8S4 34 4 28z','#5fc3a5')+E(20,22,16,7.500,'#a9e6d3')+E(20,22,9,3.500,'#7dd3ba')+C(10,8,4,'#d3f0fb')+C(19,5,2.500,'#d3f0fb')+C(27,9,3.500,'#d3f0fb'),'jabon,jabon en barra,protex,lux,le sancy,ballerina,alcohol gel,rexona jabon'],
+dental:['Pasta y cepillo de dientes',()=>P('M4 27L31 14l5 9L10 37c-3 1-8-7-6-10z','#fff')+P('M9 25l14-7 5 10-14 7z','#e8453c')+P('M31 14l3-2 5 9-3 2z','#2f6be0')+R(3,6,24,3.500,'#2f9be0',1.700)+R(4,2.500,9,4,'#dff1fb',1),'pasta de dientes,pasta dental,colgate,pepsodent,cepillo de dientes,cepillo,hilo dental,enjuague bucal,listerine,aquafresh,crema dental,sensodyne,enjuague'],
+desodorante:['Desodorante',()=>P('M12 12C12 1 28 1 28 12z','#dfe6f2')+R(10,12,20,26,'#2549d8',4)+R(10,20,20,9,'#fff')+T('M14 26c2-3 4 1 6-1s4 1 6-1','#2549d8',2)+P('M25 12h1c3 0 4 2 4 4v18c0 2-1 4-4 4h-1z',Z),'desodorante,axe,rexona,nivea men,old spice,lady speed stick,speed stick,antitranspirante,desodorante en barra,desodorante spray'],
+cremac:['Cremas y bloqueador',()=>P('M10 4h20l-3 26H13z','#ffd27a')+P('M10 4h20l-.6 5H10.600z','#f0b24a')+R(13,30,14,8,'#fff',2)+C(20,19,4.500,'#f28a2a')+T('M20 11.500v1M20 25.500v1M12.800 19h.6M26.600 19h.6M15 14l.5.5M25 14l-.5.5M15 24l.5-.5M25 24l-.5-.5','#f28a2a',1.800),'crema corporal,crema de manos,crema de cara,bloqueador,protector solar,nivea,hidratante,crema de cuerpo,crema facial,vaselina,lechuga crema,after sun,ponds,desmaquillante,agua micelar,labial,balsamo labial,serum,filtro solar'],
+afeitar:['Afeitado y depilación',()=>R(7,5,26,8,'#b9c3d6',2)+R(9,7,22,1.500,'#5a6078')+R(9,10,22,1.500,'#5a6078')+P('M17 13h6l-1 6h-4z','#2f6be0')+R(17,18,6,20,'#2f6be0',3)+T('M20 23v9','#8fb0ff',2),'afeitadora,maquina de afeitar,gillette,prestobarba,rasuradora,espuma de afeitar,cera depilatoria,crema de afeitar,depilatoria,rastrillo,hoja de afeitar'],
+toallah:['Toallas higiénicas',()=>P('M13 4c4-3 10-3 14 0 3 3 0 8 1 11 7 1 7 9 0 10-1 3 2 8-1 11-4 3-10 3-14 0-3-3 0-8-1-11-7-1-7-9 0-10 1-3-2-8 1-11z','#ffb3c9')+P('M16 7c2-2 6-2 8 0s1 9 1 13 1 11-1 13-6 2-8 0-1-9-1-13-1-11 1-13z','#fff'),'toalla higienica,tampon,protector diario,kotex,nosotras,ladysoft,copa menstrual,always,siempre libre,toallita higienica'],
+panal:['Pañales y bebé',()=>P('M3 10h34c0 6-1 9-4 12-6 2-8 6-9 12h-8c-1-6-3-10-9-12-3-3-4-6-4-12z','#fff')+P('M3 10h34v5H3z','#7cc8ec')+R(5,11,6,5,'#ffcf33',1)+R(29,11,6,5,'#ffcf33',1)+T('M12 24c2 2 3 4 3.500 7M28 24c-2 2-3 4-3.500 7','#c3cddd',1.800),'panal,pampers,huggies,babysec,bebe,colado,mamadera,chupete,toallita humeda,formula,papilla,toalla humeda,cotidian,leche de formula'],
+algodon:['Algodón y cotonitos',()=>G('rotate(40 20 20)',R(18.700,6,2.600,28,'#7cc8ec')+E(20,5,3.500,5,'#fff')+E(20,35,3.500,5,'#fff'))+G('rotate(-40 20 20)',R(18.700,6,2.600,28,'#ff9fbd')+E(20,5,3.500,5,'#fff')+E(20,35,3.500,5,'#fff')),'algodon,cotonito,coton,gasa,hisopo'],
+remedio:['Remedios y farmacia',()=>P('M5 9h30v27c0 1-1 2-2 2H7c-1 0-2-1-2-2z','#fff')+R(5,5,30,7,'#e8453c',2)+cruz(20,24,'#e8453c')+R(12.500,22,15,4.500,'#e8453c')+R(17.700,16.700,4.600,15,'#e8453c')+P('M30 12h5v24c0 1-1 2-2 2h-3z',Z),'remedio,paracetamol,ibuprofeno,medicamento,curita,parche,alcohol,aspirina,tapsin,jarabe,pastilla,omeprazol,loratadina,antialergico,suero,farmacia,condon,preservativo,kitadol,termometro,agua oxigenada,migranol,gotas'],
+vitamina:['Vitaminas y suplementos',()=>frasco('#fff','#f28a2a',R(8,18,24,12,'#fff')+G('rotate(-30 20 24)',R(13,21,7,6,'#e8453c',3)+R(20,21,7,6,'#ffcf33',3)+R(17,21,3,6,'#e8453c')+R(20,21,3,6,'#ffcf33'))),'vitamina,suplemento,omega 3,magnesio,colageno,vitamina c,melatonina,multivitaminico,probiotico'],
+proteina:['Proteína y creatina',()=>P('M6 12h28v23c0 2-1 3-3 3H9c-2 0-3-1-3-3z','#1b1c3a')+R(4,4,32,8,'#e8453c',2)+R(6,17,28,14,'#ffcf33')+R(12,23,16,2.500,'#1b1c3a')+R(11,20,3.500,8.500,'#1b1c3a',1)+R(25.500,20,3.500,8.500,'#1b1c3a',1),'proteina,creatina,whey,barra de proteina,pre entreno,aminoacido,bcaa,barrita de proteina,wild protein,preentreno'],
+perfume:['Perfume y maquillaje',()=>R(16,2,8,7,'#e8a019',1)+R(18,9,4,4,'#b9c3d6')+P('M9 13h22c2 0 3 1 3 3v19c0 2-1 3-3 3H9c-2 0-3-1-3-3V16c0-2 1-3 3-3z','#f7b8d0')+P('M6 24h28v11c0 2-1 3-3 3H9c-2 0-3-1-3-3z','#e2557f')+T('M11 18v11','#fff',2.500),'perfume,colonia,maquillaje,rimel,esmalte,base de maquillaje,quitaesmalte,sombra de ojos,delineador'],
+/* mascotas */
+perro:['Comida de perro',()=>P('M8 4h24l3 32c0 1-1 2-2 2H7c-1 0-2-1-2-2z','#d8403c')+P('M8 4h24l.500 5h-25z','#a82c2a')+C(20,23,9.500,'#fff')+hueso(20,23,1.100)+P('M29 4h3l3 32c0 1-1 2-2 2h-3z',Z),'comida de perro,perro,comida para perro,dog chow,master dog,masterdog,pedigree,champion dog,champion,hueso,comida perro,alimento de perro,alimento perro,mascota,pellet,snack de perro,snack perro,cachorro,doko,cannes,shampoo de perro,collar'],
+gato:['Comida de gato',()=>P('M8 4h24l3 32c0 1-1 2-2 2H7c-1 0-2-1-2-2z','#7a4bb8')+P('M8 4h24l.500 5h-25z','#5a3391')+C(20,23,9.500,'#fff')+pez(19.500,23,'#f28a2a',.95)+P('M29 4h3l3 32c0 1-1 2-2 2h-3z',Z),'comida de gato,gato comida,comida para gato,whiskas,cat chow,felix,comida gato,alimento de gato,alimento gato,arena,arena de gato,arena para gato,arena sanitaria,gati,churu,snack gato'],
+/* otros */
+desechable:['Vasos y platos',()=>P('M4 6h20l-3 30c0 1-1 2-2 2h-10c-1 0-2-1-2-2z','#e8453c')+R(3,4,22,4,'#fff',2)+P('M6 14h16.200l-.4 4H6.400z','#ff9d94')+T('M32 4v34M29 4v8c0 4 6 4 6 0V4','#b9c3d6',2.500),'vaso,plato,cubierto,desechable,vaso plastico,plato desechable,bombilla de plastico,tenedor,cuchara,cuchillo,taza,olla,sarten,mondadiente,servicio'],
+util:['Cuadernos y lápices',()=>R(5,5,23,32,'#2f6be0',2)+R(10,10,14,7,'#fff',1)+T('M5 11H3M5 18H3M5 25H3M5 32H3','#8d93a8',2)+G('rotate(20 31 22)',R(28,8,6,22,'#ffcf33')+P('M28 30h6l-3 7z','#f5cf8e')+R(28,4,6,5,'#e2557f',1)),'cuaderno,lapiz,lapice,lapiz pasta,papel,resma,goma,pegamento,scotch,cinta adhesiva,corrector,destacador,tijera,cartulina,stick fix,la gotita,plumon,carpeta,croquera,hoja,cinta'],
+ropa:['Ropa',()=>P('M13 5c3 4 11 4 14 0l10 6-4 9-5-2v19H12V18l-5 2-4-9z','#2f9be0')+P('M23 7.500c1.500-.5 3-1.300 4-2.500l10 6-4 9-5-2v19h-5z',Z)+T('M13 5c3 5 11 5 14 0','#fff',2),'ropa,polera,calcetin,calcetine,camisa,pantalon,poleron,calzoncillo,calzon,boxer,zapatilla,zapato,chaqueta,toalla,sabana,pijama,short,jeans,gorro,traje de bano'],
+regalo:['Regalos y fiesta',()=>R(5,17,30,20,'#e2557f',2)+R(3,11,34,8,'#ff8fb3',2)+R(17,11,6,26,'#ffcf33')+T('M20 11C14 1 5 6 11 11h18c6-5-3-10-9 0z','#ffcf33',3),'regalo,papel de regalo,juguete,globo,cumpleanos,pinata,tarjeta,sorpresa,adorno'],
+planta:['Plantas y flores',()=>P('M20 26C20 14 10 12 5 13c1 8 7 13 15 13zM20 22c0-10 8-14 15-13-1 8-6 13-15 13z','#4c9a34')+T('M20 28V16','#3f7f2a',2.500)+P('M10 25h20l-3 12c0 1-1 1-2 1H15c-1 0-2 0-2-1z','#d0662f')+R(8,23,24,5,'#e67c42',1.500),'planta,flor,flore,tierra,maceta,abono,cactus,macetero,rosa,girasol,ramo de flores'],
+cable:['Cargadores y tecnología',()=>T('M20 24c0 12-14 2-14 12','#5a6078',3)+P('M11 11h18v7c0 5-3 8-9 8s-9-3-9-8z','#2f6be0')+R(14,2,3.500,9,'#b9c3d6',1)+R(22.500,2,3.500,9,'#b9c3d6',1)+P('M22 13l-4 5h3l-1 4 4-5h-3z','#ffcf33'),'cargador,cable,enchufe,alargador,audifono,usb,pendrive,adaptador,parlante,celular,mouse,teclado,zapatilla electrica'],
+herramienta:['Ferretería',()=>G('rotate(-40 20 20)',R(17.500,12,5,27,'#b8692a',2)+P('M8 4h18c4 0 6 3 7 6h-8v3H8z','#8d93a8')+R(6,3,5,11,'#5a6078',1)),'martillo,clavo,tornillo,herramienta,pintura,brocha,alambre,destornillador,candado,taladro,silicona,huincha,llave,pegamento industrial'],
+cigarro:['Cigarros',()=>R(9,12,22,26,'#fff',1)+P('M9 12h22v9L20 26 9 21z','#d8302a')+[13,18,23].map((x,i)=>R(x,3+i*2,4,9-i*2,'#fff')+R(x,3+i*2,4,4,'#f0b264')).join('')+R(26,12,5,26,Z,1),'cigarro,cigarrillo,tabaco,pucho,papelillo,filtro,vape,marlboro,lucky,pall mall']};
+const NADA=`<rect x="4" y="4" width="32" height="32" rx="9" fill="#ffffff" stroke="#8a8cab" stroke-width="2.500" stroke-dasharray="5 4"/>`+T('M15 16c0-7 10.500-6.500 10.500-.5 0 4.500-5.500 4-5.500 8.500','#62647f',3.600)+C(20,29.500,2.300,'#62647f');
+
+/* ---------- encontrar el dibujo por el nombre ---------- */
+const VACIAS=new Set('de del la las el los para con en sin y a un una por al'.split(' '));
+const ENVASE={lata:'atun',tarro:'atun',caja:0,bolsa:'bolsa',paquete:0,pack:0,botella:'agua',frasco:0,sobre:0,bandeja:0,barra:0,pote:0,rollo:'confort',malla:0};
+const raiz=w=>w.length>3?w.replace(/s$/,''):w;
+const partir=s=>norm(s).replace(/[^a-z0-9&+ ]/g,' ').split(/\s+/).filter(w=>w&&!VACIAS.has(w)).map(raiz);
+const DIC=new Map(),VOC=new Set();
+for(const k in DIB)for(const f of DIB[k][2].split(',')){const w=partir(f);if(w.length&&!DIC.has(w.join(' ')))DIC.set(w.join(' '),k);w.forEach(x=>VOC.add(x))}
+const LARGAS=[...VOC].filter(w=>w.length>5);
+/* una sola letra de diferencia: "detergete", "lavalosa" */
+const casi=(a,b)=>{if(Math.abs(a.length-b.length)>1||a[0]!==b[0])return false;let i=0;while(i<a.length&&a[i]===b[i])i++;const x=a.slice(i),y=b.slice(i);return x.slice(1)===y.slice(1)||x.slice(1)===y||x===y.slice(1)};
+const memo=new Map();
+function clave(n){
+  const q=norm(n);if(S.dib&&S.dib[q])return S.dib[q];if(memo.has(q))return memo.get(q);
+  const w=partir(n).map(x=>VOC.has(x)?x:VOC.has(x.replace(/e$/,''))?x.replace(/e$/,''):x.length>5&&LARGAS.find(y=>casi(x,y))||x);
+  let r='',plan='';
+  for(let i=0;i<w.length&&!r;i++)for(let k=Math.min(4,w.length-i);k>0;k--){const g=w.slice(i,i+k).join(' ');
+    if(k===1&&g in ENVASE){plan=plan||ENVASE[g];continue}
+    if(DIC.has(g)){r=DIC.get(g);break}}
+  r=r||plan||'';memo.set(q,r);return r;
+}
+const arte={};const pinta=k=>arte[k]||(arte[k]=DIB[k]?DIB[k][1]():NADA);
+const draw=n=>pinta(clave(n));
+const SL=[[92,58],[50,60],[134,60],[168,66],[18,66],[70,30],[114,28],[154,36],[32,38]];
+let seen=null;
+function basket(l,mood){
+  const on=l.items.filter(i=>i.on).slice(0,9),now=new Set(on.map(i=>i.id));
+  const pr=on.map((i,k)=>[k,`<g transform="translate(${SL[k]}) scale(1.3)"><g class="${seen&&!seen.has(i.id)?'drop':''}">${draw(i.n)}</g></g>`]).sort((a,b)=>SL[a[0]][1]-SL[b[0]][1]).map(x=>x[1]).join('');
+  seen=now;
+  const f={ok:'<path d="M107 160q13 14 26 0z" fill="#fff"/>',near:'<path d="M110 164h20" stroke="#fff" stroke-width="5" stroke-linecap="round"/>',bad:'<ellipse cx="120" cy="166" rx="9" ry="10" fill="#fff"/><path d="M172 130c-6 9-8 12-8 16a8 8 0 0 0 16 0c0-4-2-7-8-16z" fill="#bfeaff"/>',zero:'<path d="M112 164q8-7 16 0" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>'}[mood];
+  const e=mood==='bad'?9:7;
+  $('cesta').innerHTML=`<path d="M40 108C40 -22 200 -22 200 108" fill="none" stroke="#1a35a8" stroke-width="9"/>${pr}<path d="M18 108h204l-20 98H38z" fill="#2549d8"/><path d="M182 108h40l-20 98h-34z" fill="#1a35a8"/><g fill="#5674f2"><path d="M38 124h12l4 66H48zM60 124h10l3 66h-9z"/></g><g fill="#1430a0"><path d="M176 124h10l-5 66h-9z"/><path d="M198 124h10l-10 66h-8z"/></g><rect x="8" y="98" width="224" height="17" rx="8.500" fill="#4868ee"/><circle cx="98" cy="144" r="${e}" fill="#fff"/><circle cx="142" cy="144" r="${e}" fill="#fff"/><circle cx="99" cy="${mood==='bad'?141:145}" r="4" fill="#1b1c3a"/><circle cx="141" cy="${mood==='bad'?141:145}" r="4" fill="#1b1c3a"/>${f}`;
+}
+
+/* ---------- pintar ---------- */
+function totals(){
+  const l=L(),t=sum(l),b=l.bud,d=b-t,over=b>0&&d<0,any=l.items.some(i=>i.on);
+  document.body.classList.toggle('over',over);
+  $('total').textContent=$('mtotal').textContent=clp(t);
+  $('bar').firstChild.style.width=b?Math.min(100,t/b*100)+'%':'0';
+  $('bar').hidden=$('say').hidden=!b;$('setmax').hidden=!!(b||l.max);$('max').hidden=!(b||l.max);
+  const non=l.items.filter(i=>i.on).length,s=!b?'':over?`Te pasaste por ${clp(-d)}`:d===0?'Justo, ni un peso más':`Sí alcanza, te quedan ${clp(d)}`;
+  $('say').firstChild.textContent=s;$('msay').textContent=!b?`${non} producto${non===1?'':'s'}`:over?`Te pasaste ${clp(-d)}`:`Quedan ${clp(d)}`;
+  basket(l,!any?'zero':over?'bad':b&&t>b*.9?'near':'ok');
+  const no=l.items.filter(i=>i.on&&!i.p).length,on=l.items.filter(i=>i.on).length;
+  $('count').textContent=`Van ${on} de ${l.items.length}`;$('falta').hidden=!no;$('falta').textContent=no===1?'Falta 1 precio':`Faltan ${no} precios`;
+}
+const TICK='<svg viewBox="0 0 20 20"><path d="M3 11l5 5 9-12"/></svg>';
+const subt=i=>i.p?clp(sub(i)):'<em>Falta el precio</em>';
+function siguiente(){const i=[...$('list').children].find(li=>{const x=L().items.find(y=>y.id===li.dataset.id);return x.on&&!x.p});if(!i)return;const n=i.querySelector('input');n.focus({preventScroll:true});i.scrollIntoView({block:'center',behavior:'smooth'})}
+function row(i){return `<li data-id="${esc(i.id)}" class="${i.on?'':'off'}"><button class="pic" data-act="tog" role="checkbox" aria-checked="${i.on}" aria-label="Llevar ${esc(i.n)}"><svg viewBox="0 0 40 40">${draw(i.n)}</svg><i>${TICK}</i></button>
+<div class="a"><button class="nm" data-act="edit">${esc(i.n)}${i.old?'<small>Precio de la última vez</small>':''}</button><span class="sub">${subt(i)}</span></div>
+<div class="b"><label class="pr ${i.p?'':'no'}">$<input id="p-${esc(i.id)}" inputmode="numeric" autocomplete="off" placeholder="Precio" value="${i.p?num(i.p):''}" aria-label="Precio de ${esc(i.n)}"><small>${i.kg?'el kilo':'c/u'}</small></label>
+<div class="st"><button data-act="less" aria-label="Menos">−</button><b>${dec(i.q)}${i.kg?' kg':''}</b><button data-act="more" aria-label="Más">+</button></div></div></li>`}
+function render(){
+  const l=L(),e=!l.items.length,it=S.sort?[...l.items].sort((a,b)=>!a.p-!b.p||(S.sort===1?sub(b)-sub(a):sub(a)-sub(b))):l.items;
+  $('blists').textContent=l.name+' ▾';if(document.activeElement!==$('bud'))$('bud').value=l.bud?num(l.bud):'';
+  $('list').innerHTML=it.map(row).join('');$('empty').hidden=!e;$('head').hidden=$('foot').hidden=e;$('demo').hidden=!l.demo;
+  $('sort').hidden=e;for(const b of $('sort').children)b.setAttribute('aria-pressed',+b.dataset.s===(S.sort||0));
+  document.querySelector('#foot [data-act=all]').textContent=l.items.every(i=>i.on)?'Desmarcar todo':'Marcar todo';
+  totals();save();
+}
+let tt;const toast=(m,undo)=>{const t=$('toast');t.firstChild.textContent=m;t.lastChild.hidden=!undo;t.lastChild.onclick=()=>{undo();t.classList.remove('on')};t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),undo?6000:2600)};
+const undoable=(m,fn)=>{const b=JSON.stringify(S);fn();render();toast(m,()=>{S=JSON.parse(b);render()})};
+
+/* ---------- hojas ---------- */
+const D=$('dlg'),X='<button class="x" data-act="close" aria-label="Cerrar">×</button>';let ed=null;
+const open=h=>{D.innerHTML=X+h;if(!D.open)D.showModal()};
+function paste(){open(`<h2>Pega tu lista</h2><p>Un producto por línea. Pueden venir solo los nombres: el precio lo pones después.</p><textarea id="ta" aria-label="Lista" placeholder="Atún&#10;Leche&#10;Pan de molde&#10;2 bebidas&#10;Tomates $1.490"></textarea><button class="go" data-act="dopaste">Agregar a la lista</button>`);$('ta').focus()}
+function edit(i){ed=i;open(`<h2>${esc(i.n)}</h2><label class="fl" for="en">Nombre</label><input class="tx" id="en" value="${esc(i.n)}" autocomplete="off">
+<div class="seg"><button data-act="kg0" aria-pressed="${!i.kg}">Por unidad</button><button data-act="kg1" aria-pressed="${i.kg}">Por kilo</button></div>
+<label class="fl" for="eq">${i.kg?'Cuántos kilos':'Cuántos'}</label><input class="tx" id="eq" inputmode="${i.kg?'decimal':'numeric'}" value="${dec(i.q)}" autocomplete="off">
+<button class="cd" data-act="dibs"><svg viewBox="0 0 40 40">${draw(i.n)}</svg><span>Cambiar el dibujo</span></button>
+<button class="go" data-act="close">Listo</button><button class="del" data-act="del">Borrar de la lista</button>`)}
+function dibs(i){open(`<h2>Elige un dibujo</h2><p>Queda guardado para "${esc(i.n)}".</p><div class="dibs">${Object.keys(DIB).map(k=>`<button data-k="${k}" aria-pressed="${k===clave(i.n)}"><svg viewBox="0 0 40 40" aria-hidden="true">${pinta(k)}</svg>${DIB[k][0]}</button>`).join('')}<button data-k="nada" aria-pressed="${!DIB[clave(i.n)]}"><svg viewBox="0 0 40 40" aria-hidden="true">${NADA}</svg>Sin dibujo</button></div>`);D.scrollTop=0}
+function lists(){open(`<h2>Tus listas</h2>${S.lists.map(l=>`<div class="ls ${l.id===S.cur?'cur':''}" data-l="${esc(l.id)}"><button data-act="pick">${esc(l.name)}<small>${l.items.length} productos, ${clp(sum(l))}</small></button><button data-act="dell">Borrar</button></div>`).join('')}
+<label class="fl" for="rn">Nombre de esta lista</label><input class="tx" id="rn" value="${esc(L().name)}" autocomplete="off"><button class="go" data-act="newl">Crear lista nueva</button>`)}
+const agrega=it=>undoable(it.length===1?'1 producto agregado':`${it.length} productos agregados`,()=>put(it));
+const fresh=n=>{const l={id:uid(),name:n,bud:0,items:[]};S.lists.push(l);S.cur=l.id;seen=null};
+const text=()=>{const l=L();return `${l.name}:\n`+l.items.filter(i=>i.on).map(i=>(i.kg?`${dec(i.q)} kg de ${i.n}`:`${i.q} x ${i.n}`)+(i.p?` $${num(i.p)}`:'')).join('\n')+`\nTotal ${clp(sum(l))}:`};
+async function share(){const t=text();try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(t);toast('Lista copiada, pégala en WhatsApp')}catch(e){open(`<h2>Copia tu lista</h2><textarea id="tc" readonly>${esc(t)}</textarea>`)}}
+
+/* ---------- toques ---------- */
+const A={
+  tog:i=>{i.on=!i.on},
+  more:i=>{i.q=+(i.q+(i.kg?.25:1)).toFixed(3)},
+  less:i=>{i.q=Math.max(i.kg?.25:1,+(i.q-(i.kg?.25:1)).toFixed(3))}};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const a=b.dataset.act,li=b.closest('#list li'),l=L();
+  if(li){const i=l.items.find(x=>x.id===li.dataset.id);if(a==='edit')return edit(i);if(A[a]){A[a](i);
+    li.classList.toggle('off',!i.on);li.querySelector('.pic').setAttribute('aria-checked',i.on);li.querySelector('.sub').innerHTML=subt(i);li.querySelector('.st b').textContent=dec(i.q)+(i.kg?' kg':'');
+    document.querySelector('#foot [data-act=all]').textContent=l.items.every(x=>x.on)?'Desmarcar todo':'Marcar todo';totals();save()}return}
+  if(b.id==='blists')return lists();
+  if(a==='paste')paste();
+  if(a==='share')share();
+  if(a==='max'){l.max=true;totals();save();$('bud').focus()}
+  if(a==='nomax'){l.max=false;l.bud=0;$('bud').value='';totals();save()}
+  if(b.dataset.s!==undefined){S.sort=+b.dataset.s;return render()}
+  if(b.id==='falta')return siguiente();
+  if(a==='all'){const v=!l.items.every(i=>i.on);l.items.forEach(i=>i.on=v);render()}
+  if(a==='mine')undoable('Creé una lista vacía',()=>{S.lists=S.lists.filter(x=>x!==l);fresh('Mi lista')});
+  if(a==='close')D.close();
+  if(a==='dopaste'){const it=parseAll($('ta').value).filter(i=>!/^total$/i.test(i.n));if(!it.length)return $('ta').focus();D.close();agrega(it)}
+  if(a==='kg0'||a==='kg1'){ed.kg=a==='kg1';if(!ed.kg)ed.q=Math.max(1,Math.round(ed.q));learn(ed);edit(ed)}
+  if(a==='dibs')return dibs(ed);
+  if(b.dataset.k!==undefined){(S.dib=S.dib||{})[norm(ed.n)]=b.dataset.k;save();return edit(ed)}
+  if(a==='del'){const x=ed;ed=null;D.close();undoable(`Borraste ${x.n}`,()=>{l.items=l.items.filter(i=>i!==x)})}
+  const w=b.closest('[data-l]');
+  if(a==='pick'){S.cur=w.dataset.l;seen=null;D.close();scrollTo(0,0)}
+  if(a==='newl'){fresh('Lista nueva');render();lists();$('rn').focus();$('rn').select()}
+  if(a==='dell'){const n=S.lists.find(x=>x.id===w.dataset.l);D.close();undoable(`Borraste ${n.name}`,()=>{S.lists=S.lists.filter(x=>x!==n);if(!S.lists.length)fresh('Mi lista');else if(S.cur===n.id)S.cur=S.lists[0].id;seen=null})}
+});
+D.addEventListener('click',e=>{if(e.target===D){const r=D.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right)D.close()}});
+D.addEventListener('close',()=>{ed=null;render()});
+document.addEventListener('input',e=>{
+  const t=e.target,l=L();
+  if(t.id==='bud'){l.bud=digits(t.value);t.value=l.bud?num(l.bud):'';totals();save()}
+  if(t.id.startsWith('p-')){const li=t.closest('li'),i=l.items.find(x=>x.id===li.dataset.id);i.p=digits(t.value);delete i.old;t.value=i.p?num(i.p):'';t.parentNode.classList.toggle('no',!i.p);li.querySelector('.sub').innerHTML=subt(i);learn(i);totals();save()}
+  if(t.id==='en'&&ed&&t.value.trim()){ed.n=t.value.trim();save()}
+  if(t.id==='eq'&&ed){const v=+t.value.replace(',','.');if(v>0){ed.q=ed.kg?Math.min(999,v):Math.min(999,Math.max(1,Math.round(v)));save()}}
+  if(t.id==='rn'&&t.value.trim()){l.name=t.value.trim();save()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input')&&e.target.id!=='add')e.target.blur()});
+$('fadd').addEventListener('submit',e=>{e.preventDefault();const i=parse($('add').value);if(!i)return $('add').focus();$('add').value='';put([i]);render();document.querySelector(`[data-id="${i.id}"]`).scrollIntoView({block:'center',behavior:'smooth'})});
+$('add').addEventListener('paste',e=>{const t=e.clipboardData.getData('text');if(!/\n/.test(t.trim()))return;e.preventDefault();const it=parseAll(t).filter(i=>!/^total$/i.test(i.n));if(it.length)agrega(it)});
+for(const g of['gesturestart','dblclick'])document.addEventListener(g,e=>e.preventDefault(),{passive:false});
+const io=new IntersectionObserver(x=>$('mini').classList.toggle('on',!x[0].isIntersecting));io.observe($('total'));
+render();
+}
+</script></body></html>

@@ -348,6 +348,26 @@ body.sorting{-webkit-user-select:none;user-select:none}
 .busmk .lab{position:absolute;left:50%;top:-8px;transform:translateX(-50%);background:#13202B;color:#fff;font:800 11px var(--f-display);padding:3px 6px 2px;border-radius:6px;white-space:nowrap}
 .stopicon.mine b{background:#E2382F}
 .stopicon.tap{cursor:pointer}
+.bipbtn{display:flex;align-items:center;gap:12px;width:100%;margin-top:10px;border:0;border-radius:16px;background:var(--plate);color:var(--plate-ink);padding:10px 14px 10px 10px;cursor:pointer;text-align:left;
+  box-shadow:0 8px 18px -14px rgba(10,25,40,.55),0 0 0 1px rgba(19,32,43,.06)}
+.bipbtn:active{transform:scale(.98)}
+.bipbtn:focus-visible{outline:3px solid var(--route);outline-offset:2px}
+.bipcard{flex:none;width:52px;height:34px;border-radius:7px;background:linear-gradient(135deg,#2C7BE5,#1452A8);display:flex;align-items:flex-end;justify-content:flex-end;padding:0 6px 4px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+.bipcard i{font:900 italic 13px/1 var(--f-display);color:#fff;letter-spacing:-.02em}
+.bipcard.lg{width:84px;height:54px;border-radius:10px;padding:0 9px 7px}
+.bipcard.lg i{font-size:20px}
+.biptx{flex:1;min-width:0}
+.biptx b{display:block;font:900 16px var(--f-display)}
+.biptx small{display:block;font:600 13px var(--f-display);color:var(--muted);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bipgo{flex:none;width:30px;height:30px;border-radius:50%;background:var(--sky);display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.bipgo svg{width:16px;height:16px}
+.bipnew,.biphave{display:flex;flex-direction:column;gap:12px;padding:0!important;margin:0}
+.bipnew #bipIn{font-family:var(--f-code);letter-spacing:.08em;font-size:20px}
+.bipbig{display:flex;align-items:center;gap:14px;background:var(--sky);border-radius:16px;padding:14px}
+.bipbig small{display:block;font:800 11px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.bipbig b{display:block;font:700 26px var(--f-code);letter-spacing:.06em;margin-top:2px}
+.bipacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.biphave .linkbtn{align-self:center}
 /* premium */
 body.basic [data-pro]{position:relative}
 body.basic [data-pro] > :not(.lockb){filter:grayscale(.85) brightness(.8);opacity:.85}
@@ -466,6 +486,9 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
       <span class="mtlbl">Mapa</span>
     </button>
     </div>
+    <button class="bipbtn" id="bipBtn" type="button"><span class="bipcard" aria-hidden="true"><i>bip!</i></span><span class="biptx"><b>Saldo bip!</b><small id="bipSub">Agrega tu tarjeta</small></span>
+      <span class="bipgo" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M7 4l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </button>
   </header>
 
   <section class="empty" id="empty" hidden>
@@ -666,6 +689,28 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
   </div>
 </dialog>
 
+<dialog class="sheet" id="bipd">
+  <div class="tsheet">
+    <div class="prohead"><h3 class="trip-t">Tu tarjeta bip!</h3><button class="tclose" id="bipClose" type="button" aria-label="Cerrar">×</button></div>
+    <form id="bipNew" class="bipnew" novalidate>
+      <p class="amsg">Agrégala una sola vez y queda guardada en este celular.</p>
+      <div class="field"><label for="bipIn">Número de la tarjeta</label>
+        <input id="bipIn" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Ej: 12345678"></div>
+      <p class="amsg sm">Es el número que viene impreso en tu tarjeta bip!.</p>
+      <p class="err" id="bipErr" hidden>Revisa el número: deben ser solo dígitos.</p>
+      <button class="btn primary" type="submit">Guardar</button>
+    </form>
+    <div id="bipHave" class="biphave" hidden>
+      <div class="bipbig"><span class="bipcard lg" aria-hidden="true"><i>bip!</i></span><div><small>Tu tarjeta</small><b id="bipNum"></b></div></div>
+      <div class="bipacts">
+        <button class="btn ghost" id="bipCopy" type="button">Copiar número</button>
+        <button class="btn primary" id="bipGo" type="button">Ver saldo</button>
+      </div>
+      <p class="amsg sm">"Ver saldo" copia tu número y abre la página oficial de la tarjeta bip!. Ahí lo pegas y escribes el código que aparece.</p>
+      <button class="linkbtn" id="bipEdit" type="button">Cambiar número</button>
+    </div>
+  </div>
+</dialog>
 <dialog class="sheet" id="pro">
   <div class="tsheet">
     <div class="prohead"><span class="probadge">PRO</span><button class="tclose" id="proClose" type="button" aria-label="Cerrar">×</button></div>
@@ -1521,6 +1566,34 @@ $("delYes").onclick = ()=>{
 };
 
 /* compartir: link con los paraderos codificados */
+/* ---------- Tarjeta bip! (guardada solo en este celular) ---------- */
+const BIPKEY="ylamicro.bip";
+let BIP=""; try{ BIP=localStorage.getItem(BIPKEY)||""; }catch(e){}
+const bipFmt=n=>n.replace(/(\d{4})(?=\d)/g,"$1 ");
+function bipRender(){
+  $("bipSub").textContent = BIP ? "Tarjeta "+bipFmt(BIP) : "Agrega tu tarjeta";
+  $("bipNew").hidden = !!BIP; $("bipHave").hidden = !BIP;
+  if(BIP) $("bipNum").textContent = bipFmt(BIP);
+}
+function bipCopy(){
+  const ok=()=>show("Número copiado");
+  if(navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(BIP).then(ok).catch(()=>{});
+  const ta=document.createElement("textarea"); ta.value=BIP; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); ok(); }catch(e){} ta.remove();
+}
+$("bipBtn").onclick=()=>{ bipRender(); $("bipd").showModal(); if(!BIP) setTimeout(()=>$("bipIn").focus(),250); };
+$("bipClose").onclick=()=>$("bipd").close();
+$("bipd").addEventListener("click", e=>{ if(e.target===$("bipd")) $("bipd").close(); });
+$("bipNew").addEventListener("submit", e=>{
+  e.preventDefault();
+  const n=$("bipIn").value.replace(/[\s.\-]/g,"");
+  if(!/^\d{6,14}$/.test(n)){ $("bipErr").hidden=false; return; }
+  $("bipErr").hidden=true; BIP=n; try{ localStorage.setItem(BIPKEY,n); }catch(err){} bipRender(); show("Tarjeta guardada");
+});
+$("bipCopy").onclick=bipCopy;
+$("bipGo").onclick=()=>{ bipCopy(); window.open("https://www.tarjetabip.cl/index.php","_blank","noopener"); };
+$("bipEdit").onclick=()=>{ $("bipIn").value=BIP; BIP=""; try{ localStorage.removeItem(BIPKEY); }catch(e){} bipRender(); $("bipIn").focus(); };
+bipRender();
+
 function shareLink(){
   const base = location.href.split(/[?#]/)[0];
   return base + "?p=" + encodeURIComponent(JSON.stringify(stops));

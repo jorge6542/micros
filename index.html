@@ -715,7 +715,8 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
         <button class="btn ghost" id="bipCopy" type="button">Copiar número</button>
         <button class="btn primary" id="bipGo" type="button">Ver saldo</button>
       </div>
-      <p class="amsg sm">"Ver saldo" copia tu número y abre la página oficial de la tarjeta bip!. Ahí lo pegas y escribes el código que aparece.</p>
+      <p class="amsg sm">"Ver saldo" copia tu número y abre "bip! en línea", la página oficial para consultar el saldo. Ahí lo pegas y escribes el código que aparece.</p>
+      <p class="amsg sm">Esa página no usa conexión segura (https), así que el celular puede avisarte que "no es segura": toca <b>Continuar</b>. Solo se ingresa el número de la tarjeta.</p>
       <button class="linkbtn" id="bipEdit" type="button">Cambiar número</button>
     </div>
   </div>
@@ -1639,7 +1640,7 @@ $("bipFile").onchange=async e=>{
       $("bipStat").querySelectorAll(".pick").forEach(b=>b.onclick=()=>{ $("bipIn").value=b.dataset.n; bipStat("Listo, revisa que esté bien y toca Guardar."); }); }
   }catch(err){ bipStat("No pude leer la foto ahora. Revisa tu conexión o escribe el número."); }
 };
-$("bipGo").onclick=()=>{ bipCopy(); window.open("https://www.tarjetabip.cl/index.php","_blank","noopener"); };
+$("bipGo").onclick=()=>{ bipCopy(); window.open("http://pocae.tstgo.cl/PortalCAE-WAR-MODULE/","_blank","noopener"); };
 $("bipEdit").onclick=()=>{ bipStat(""); $("bipIn").value=BIP; BIP=""; try{ localStorage.removeItem(BIPKEY); }catch(e){} bipRender(); $("bipIn").focus(); };
 bipRender();
 

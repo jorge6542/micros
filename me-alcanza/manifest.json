@@ -1,6 +1,6 @@
 {
- "name": "¿Me alcanza?",
- "short_name": "¿Me alcanza?",
+ "name": "Lista de compras",
+ "short_name": "Lista de compras",
  "lang": "es-CL",
  "start_url": "./",
  "display": "standalone",

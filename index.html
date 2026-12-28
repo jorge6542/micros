@@ -366,6 +366,12 @@ body.sorting{-webkit-user-select:none;user-select:none}
 .bipbig{display:flex;align-items:center;gap:14px;background:var(--sky);border-radius:16px;padding:14px}
 .bipbig small{display:block;font:800 11px var(--f-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .bipbig b{display:block;font:700 26px var(--f-code);letter-spacing:.06em;margin-top:2px}
+.bipscan{display:flex;align-items:center;justify-content:center;gap:8px}
+.bipscan svg{width:20px;height:20px}
+.bipstat{font:700 14px var(--f-display);color:var(--muted);display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.bipstat .spin{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--curb);border-top-color:var(--band);animation:bspin .8s linear infinite}
+@keyframes bspin{to{transform:rotate(360deg)}}
+.bipstat .pick{border:1.5px solid var(--curb);background:var(--sky);color:var(--plate-ink);border-radius:10px;padding:7px 10px 5px;font:700 15px var(--f-code);cursor:pointer}
 .bipacts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .biphave .linkbtn{align-self:center}
 /* premium */
@@ -697,6 +703,9 @@ body.basic [data-pro] .lockb, body.basic .lockb.on{display:inline-flex}
       <div class="field"><label for="bipIn">Número de la tarjeta</label>
         <input id="bipIn" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="Ej: 12345678"></div>
       <p class="amsg sm">Es el número que viene impreso en tu tarjeta bip!.</p>
+      <button class="btn ghost bipscan" id="bipScan" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="12.3" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>Sacarle foto a la tarjeta</button>
+      <input type="file" id="bipFile" accept="image/*" capture="environment" hidden>
+      <div class="bipstat" id="bipStat" hidden></div>
       <p class="err" id="bipErr" hidden>Revisa el número: deben ser solo dígitos.</p>
       <button class="btn primary" type="submit">Guardar</button>
     </form>
@@ -1590,8 +1599,48 @@ $("bipNew").addEventListener("submit", e=>{
   $("bipErr").hidden=true; BIP=n; try{ localStorage.setItem(BIPKEY,n); }catch(err){} bipRender(); show("Tarjeta guardada");
 });
 $("bipCopy").onclick=bipCopy;
+/* leer el número desde una foto (OCR en el mismo celular, sin enviar la foto a ningún lado) */
+const TESS="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/";
+let tessP=null;
+function loadTess(){ return tessP||(tessP=new Promise((ok,ko)=>{ const s=document.createElement("script"); s.src=TESS+"tesseract.min.js"; s.onload=ok; s.onerror=()=>{tessP=null;ko();}; document.head.appendChild(s); })); }
+function prepImage(file){ return new Promise((ok,ko)=>{ const img=new Image(); img.onload=()=>{ const m=1600, k=Math.min(1,m/Math.max(img.width,img.height));
+    const c=document.createElement("canvas"); c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const g=c.getContext("2d");
+    g.filter="grayscale(1) contrast(1.6)"; g.drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src); ok(c); };
+  img.onerror=ko; img.src=URL.createObjectURL(file); }); }
+function bipCandidates(text){
+  const out=[]; (text.match(/\d[\d .]{5,18}\d/g)||[]).forEach(s=>{ const d=s.replace(/[ .]/g,""); if(d.length>=8&&d.length<=12&&!out.includes(d)) out.push(d); });
+  return out;
+}
+function bipStat(html){ const s=$("bipStat"); s.hidden=!html; s.innerHTML=html||""; }
+$("bipScan").onclick=()=>$("bipFile").click();
+$("bipFile").onchange=async e=>{
+  const f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return;
+  $("bipErr").hidden=true; bipStat('<span class="spin"></span>Leyendo el número…');
+  try{
+    await loadTess();
+    const canvas=await prepImage(f);
+    const worker=await Tesseract.createWorker("eng",1,{workerPath:TESS+"worker.min.js",corePath:"https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1",langPath:"https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/4.0.0_best_int"});
+    await worker.setParameters({tessedit_char_whitelist:"0123456789 .",tessedit_pageseg_mode:"11"});
+    const rot=deg=>{ if(!deg) return canvas; const r=document.createElement("canvas"); const sw=deg%180!==0; r.width=sw?canvas.height:canvas.width; r.height=sw?canvas.width:canvas.height;
+      const g=r.getContext("2d"); g.translate(r.width/2,r.height/2); g.rotate(deg*Math.PI/180); g.drawImage(canvas,-canvas.width/2,-canvas.height/2); return r; };
+    // derecha primero; si no se lee claro, prueba la foto girada y se queda con la lectura más segura
+    let best={c:[],conf:-1};
+    for(const deg of [0,90,270,180]){
+      const {data}=await worker.recognize(rot(deg)); const cc=bipCandidates(data.text);
+      if(cc.length && data.confidence>best.conf) best={c:cc,conf:data.confidence};
+      if(best.c.length && best.conf>=75) break;
+    }
+    const c=best.c;
+    await worker.terminate();
+    if(!c.length){ bipStat("No pude leer el número. Prueba con más luz y la tarjeta derecha, o escríbelo."); return; }
+    $("bipIn").value=c[0];
+    if(c.length===1) bipStat("Listo, revisa que esté bien y toca Guardar.");
+    else { bipStat("¿Cuál es? "+c.map(n=>`<button type="button" class="pick" data-n="${n}">${n}</button>`).join(""));
+      $("bipStat").querySelectorAll(".pick").forEach(b=>b.onclick=()=>{ $("bipIn").value=b.dataset.n; bipStat("Listo, revisa que esté bien y toca Guardar."); }); }
+  }catch(err){ bipStat("No pude leer la foto ahora. Revisa tu conexión o escribe el número."); }
+};
 $("bipGo").onclick=()=>{ bipCopy(); window.open("https://www.tarjetabip.cl/index.php","_blank","noopener"); };
-$("bipEdit").onclick=()=>{ $("bipIn").value=BIP; BIP=""; try{ localStorage.removeItem(BIPKEY); }catch(e){} bipRender(); $("bipIn").focus(); };
+$("bipEdit").onclick=()=>{ bipStat(""); $("bipIn").value=BIP; BIP=""; try{ localStorage.removeItem(BIPKEY); }catch(e){} bipRender(); $("bipIn").focus(); };
 bipRender();
 
 function shareLink(){

@@ -83,14 +83,14 @@ h1,h2,.big{font-family:"Lilita One",Rubik,sans-serif;font-weight:400;line-height
 .st{display:flex;align-items:center;border-radius:12px;background:var(--fill);margin-left:auto}
 .st button{width:42px;font-size:23px;line-height:1;color:var(--link)}.st b{min-width:26px;text-align:center;font-weight:600;white-space:nowrap}
 #empty{text-align:center;padding:36px 10px;color:var(--soft)}#empty h2{font-size:27px;color:var(--ink);margin-bottom:8px}
-#empty button{background:var(--blue);color:#fff;border-radius:24px;padding:0 24px;min-height:48px;font-weight:600;margin-top:16px}
+#empty button{background:var(--blue);color:#fff;border-radius:24px;padding:0 24px;min-height:48px;font-weight:600;margin-top:16px}#empty .ej{background:none;color:var(--link);margin-top:4px}
 .foot{display:flex;flex-wrap:wrap;gap:4px 22px;padding-top:12px}.foot button{color:var(--link);font-weight:600;font-size:15px}
 </style>
 <main class="in"><div id="demo" hidden><span>Productos de ejemplo. Ponles precio o parte con tu lista.</span><button data-act="mine">Partir de cero</button></div>
 <div class="head" id="head"><p id="count"></p><button id="falta"></button></div>
 <div class="seg" id="sort" role="group" aria-label="Ordenar"><button data-s="0">Como lo agregué</button><button data-s="1">Más caro</button><button data-s="2">Más barato</button></div>
 <ul id="list"></ul>
-<div id="empty" hidden><h2>El canasto está vacío</h2>Anota algo abajo, o pega la lista completa que te mandaron.<br><button data-act="paste">Pegar una lista</button></div>
+<div id="empty" hidden><h2>El canasto está vacío</h2>Anota algo abajo, o pega la lista completa que te mandaron.<br><button data-act="paste">Pegar una lista</button><br><button class="ej" data-act="ej">Ver productos de ejemplo</button></div>
 <div class="foot" id="foot"><button data-act="paste">Pegar una lista</button><button data-act="share">Compartir</button><button data-act="all"></button></div></main>
 
 <style>
@@ -150,12 +150,14 @@ function parse(line){
 const parseAll=t=>t.split(/\n|;|,(?!\d)/).map(parse).filter(Boolean);
 
 /* ---------- datos ---------- */
-const EJ=[['Atún en lata',6,1190],['Arroz',2,1390],['Leche',4,1050],['Huevos, bandeja',1,4990],['Tomates',1.5,1490,true],['Pan de molde',1,2290],['Galletas',3,690]];
-const demo=()=>({id:uid(),name:'Mi compra',bud:0,demo:2,items:EJ.map(e=>mk(e[0],1,0,!!e[3]))});
+const EJ=['Atún','Bebida','Pan','Confort','Leche','Huevos','Arroz','Tomates','Plátanos','Fideos','Aceite','Pollo','Café','Lavaloza','Detergente','Pasta de dientes'];
+const ejemplos=()=>EJ.map(n=>mk(n));
+const demo=()=>({id:uid(),name:'Mi compra',bud:0,demo:3,items:ejemplos()});
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.lists||!S.lists.length){const d=demo();S={cur:d.id,lists:[d],mem:{},sort:0}}
-/* quien abrió la primera versión: su lista de ejemplo también queda sin precios */
-for(const l of S.lists)if(l.demo===true){l.demo=2;for(const i of l.items){const e=EJ.find(x=>x[0]===i.n);if(e&&i.p===e[2]){i.p=0;if(i.q===e[1])i.q=1}}}
+/* listas de ejemplo de versiones anteriores que nadie tocó: pasan a los productos nuevos */
+const ANT={'Atún en lata':1190,'Arroz':1390,'Leche':1050,'Huevos, bandeja':4990,'Tomates':1490,'Pan de molde':2290,'Galletas':690};
+for(const l of S.lists)if(l.demo&&l.demo!==3){if(l.items.every(i=>i.n in ANT&&(!i.p||i.p===ANT[i.n])))l.items=ejemplos();l.demo=3}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const L=()=>S.lists.find(l=>l.id===S.cur)||S.lists[0];
 const sub=i=>Math.round(i.p*i.q),sum=l=>l.items.reduce((a,i)=>a+(i.on?sub(i):0),0);
@@ -431,6 +433,7 @@ document.addEventListener('click',e=>{
   if(b.id==='blists')return lists();
   if(a==='paste')paste();
   if(a==='share')share();
+  if(a==='ej'){l.items=ejemplos();l.demo=3;render();scrollTo(0,0)}
   if(a==='max'){l.max=true;totals();save();$('bud').focus()}
   if(a==='nomax'){l.max=false;l.bud=0;$('bud').value='';totals();save()}
   if(b.dataset.s!==undefined){S.sort=+b.dataset.s;return render()}
